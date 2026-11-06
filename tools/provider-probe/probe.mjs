@@ -100,7 +100,8 @@ for (let run = 0; run < runs; run++) {
   await page.waitForTimeout(500);
   const box = await page.evaluate(() => {
     const boxes = [...document.querySelectorAll('textarea, [contenteditable="true"], [contenteditable=""]')]
-      .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+      .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0  // same rule as prefill_prompt.js
+        && e.getAttribute('aria-hidden') !== 'true' && getComputedStyle(e).visibility !== 'hidden'; });
     const b = boxes[boxes.length - 1];
     return b ? { tag: b.tagName, id: b.id, class: String(b.className).slice(0, 80),
       text: (b.tagName === 'TEXTAREA' ? b.value : b.innerText).split('\n').filter(Boolean) } : null;
