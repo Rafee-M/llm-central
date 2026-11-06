@@ -6,8 +6,8 @@ The app icon, `artwork/icon.svg` and every icon file made from it by `tools/icon
 
 ## Provider logo: duck.ai (DuckDuckGo)
 
-File: `app/src/main/res/drawable/ic_logo_duck.xml`, and the same shape in `app/src/main/assets/settings.html`
-(`LOGOS`, original path).
+File: `app/src/main/res/drawable/ic_logo_duck.xml`, and the same shape in `app/src/main/assets/lib/provider_logos.js`
+(`PATHS`, original path).
 
 Source: [Simple Icons](https://simpleicons.org) 16.33.0 (`simple-icons` npm package, file `icons/duckduckgo.svg`),
 released under **CC0 1.0 Universal** (public domain dedication; no attribution required, credited here anyway).
@@ -18,7 +18,7 @@ chat service; it is not affiliated with or endorsed by DuckDuckGo.
 
 ## Lumo logo
 
-File: `app/src/main/res/drawable/ic_logo_lumo.xml` and the same shape in `app/src/main/assets/settings.html` (`LOGOS.lumo`).
+File: `app/src/main/res/drawable/ic_logo_lumo.xml` and the same shape in `app/src/main/assets/lib/provider_logos.js` (`PATHS.lumo`).
 
 Source: Proton's Lumo cat icon, [ProtonMail/WebClients](https://github.com/ProtonMail/WebClients) commit `9d46a79`,
 `packages/styles/assets/img/lumo/lumo-cat-icon.svg` (Lumo's cat with its padlock bell), licensed GPL-3.0 (the licence of
@@ -30,7 +30,7 @@ is not affiliated with or endorsed by Proton.
 ## Provider logos (ChatGPT, Claude, DeepSeek, Z.ai, Gemini, Venice, Brave)
 
 Files: `app/src/main/res/drawable/ic_logo_chatgpt.xml`, `ic_logo_claude.xml`, `ic_logo_deepseek.xml`,
-`ic_logo_zai.xml`, `ic_logo_gemini.xml`, `ic_logo_venice.xml`, `ic_logo_brave.xml`, and the same shapes in `app/src/main/assets/settings.html` (`LOGOS`, original
+`ic_logo_zai.xml`, `ic_logo_gemini.xml`, `ic_logo_venice.xml`, `ic_logo_brave.xml`, and the same shapes in `app/src/main/assets/lib/provider_logos.js` (`PATHS`, original
 paths).
 
 Source: [Lobe Icons](https://github.com/lobehub/lobe-icons) 1.95.1 (`@lobehub/icons-static-svg`,

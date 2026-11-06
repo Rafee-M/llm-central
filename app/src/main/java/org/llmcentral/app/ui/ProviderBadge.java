@@ -21,7 +21,7 @@ import org.llmcentral.app.provider.Providers;
  * downloaded), so they scale sharply to any size. A {@link LayerDrawable} stacks the logo on the
  * circle. To give another provider a logo: add its {@code ic_logo_<id>.xml} and one line in
  * {@link #logoFor}. The Settings page draws the same badges from its own copy of the logo paths
- * ({@code settings.html}, {@code LOGOS}).</p>
+ * ({@code assets/lib/provider_logos.js}, {@code PATHS}; used by settings.html and intro.html).</p>
  */
 public final class ProviderBadge {
 
