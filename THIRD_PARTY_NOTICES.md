@@ -20,9 +20,10 @@ chat service; it is not affiliated with or endorsed by DuckDuckGo.
 
 File: `app/src/main/res/drawable/ic_logo_lumo.xml` and the same shape in `app/src/main/assets/settings.html` (`LOGOS.lumo`).
 
-Source: Proton's Lumo favicon, [ProtonMail/WebClients](https://github.com/ProtonMail/WebClients) commit `9d46a79`,
-`applications/lumo/src/favicon.svg`, licensed GPL-3.0 (the licence of LLM Central too), Copyright (c) Proton AG. Changed
-for the badge: one colour (ears and head as one outline, eye whites cut out, pupils kept), centred and scaled, path
+Source: Proton's Lumo cat icon, [ProtonMail/WebClients](https://github.com/ProtonMail/WebClients) commit `9d46a79`,
+`packages/styles/assets/img/lumo/lumo-cat-icon.svg` (Lumo's cat with its padlock bell), licensed GPL-3.0 (the licence of
+LLM Central too), Copyright (c) Proton AG. Changed for the badge: one colour (ears and head as one outline, eye whites cut
+out, pupils kept, the collar left as a gap, the bell 1.5× larger with its keyhole cut out), centred and scaled, path
 rewritten without arcs. Lumo is a trademark of Proton AG. LLM Central uses it only to show that an account is Lumo; it
 is not affiliated with or endorsed by Proton.
 
