@@ -131,4 +131,13 @@ public class ProvidersTest {
         assertSame(Providers.DUCK, Providers.byId("does-not-exist"));
         assertSame(Providers.DUCK, Providers.byId(null));
     }
+
+    @Test
+    public void onlyDuckAndBraveHaveOneAccount() {
+        // duck.ai needs no login (one account, R-PROV-4); every other provider may have several, unless listed here.
+        java.util.Set<String> single = new java.util.HashSet<>(java.util.Arrays.asList("duck"));
+        for (ProviderSpec p : Providers.ALL) {
+            assertEquals(p.id, !single.contains(p.id), p.multiAccount);
+        }
+    }
 }

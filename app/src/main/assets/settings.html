@@ -748,7 +748,9 @@
                     el('div', { class: 'text' },
                         el('div', { class: 'title' }, p.name),
                         el('div', { class: 'sub' }, count === 0 ? 'No accounts' : count === 1 ? '1 account' : count + ' accounts')),
-                    el('button', {
+                    // A one-account provider (p.single, e.g. Brave Search) has no ➕ while its account exists: a greyed
+                    // button would give no reason. The app's canAdd stays the rule (it also refuses the call).
+                    p.single && count > 0 ? null : el('button', {
                         type: 'button', class: 'icon-btn tonal', 'aria-label': 'Add ' + p.name + ' account',
                         disabled: !p.canAdd, onclick: () => openAddDialog(p)
                     }, icon('add'))));

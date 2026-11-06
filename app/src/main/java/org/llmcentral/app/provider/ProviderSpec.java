@@ -39,6 +39,12 @@ public final class ProviderSpec {
      * {@link PromptPrefill}). Example: {@code https://claude.ai/new?q={q}}.
      */
     public final String promptUrl;
+    /**
+     * {@code true} (the usual case): the user may add several accounts, each in its own container (web/Profiles).
+     * {@code false}: exactly one account (duck.ai, which needs no login; Brave Search, owner 2026-11-06). The rule is
+     * enforced by account/AccountStore ({@code canAdd}, {@code add}, loading), and Settings hides the ➕.
+     */
+    public final boolean multiAccount;
 
     public ProviderSpec(String id, String displayName, String homeUrl, String[] inAppDomains,
                         String badgeText, int badgeColor) {
@@ -47,6 +53,11 @@ public final class ProviderSpec {
 
     public ProviderSpec(String id, String displayName, String homeUrl, String[] inAppDomains,
                         String badgeText, int badgeColor, String promptUrl) {
+        this(id, displayName, homeUrl, inAppDomains, badgeText, badgeColor, promptUrl, true);
+    }
+
+    public ProviderSpec(String id, String displayName, String homeUrl, String[] inAppDomains,
+                        String badgeText, int badgeColor, String promptUrl, boolean multiAccount) {
         this.id = id;
         this.displayName = displayName;
         this.homeUrl = homeUrl;
@@ -54,6 +65,7 @@ public final class ProviderSpec {
         this.badgeText = badgeText;
         this.badgeColor = badgeColor;
         this.promptUrl = promptUrl;
+        this.multiAccount = multiAccount;
     }
 
     /**

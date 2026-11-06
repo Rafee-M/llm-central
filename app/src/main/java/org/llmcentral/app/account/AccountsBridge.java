@@ -68,7 +68,7 @@ public final class AccountsBridge {
     /**
      * @return {@code {"multiAccount":true, "current":"chatgpt",
      *         "defaults":{"assistant":"duck","share":"duck","launch":""}, "order":["duck",…],
-     *         "providers":[{"id","name","badge","color","canAdd","accounts":[{"id","name","visible"}]}]}}
+     *         "providers":[{"id","name","badge","color","canAdd","single","accounts":[{"id","name","visible"}]}]}}
      *         Default accounts that no longer exist are reported as duck.ai ("launch": as "").
      */
     @JavascriptInterface
@@ -84,8 +84,9 @@ public final class AccountsBridge {
         if (provider == null || provider.isDuck()) {
             return json("This provider can't have more accounts.");
         }
-        if (!canAdd(store, provider)) {
-            return json("Several accounts need a newer \"Android System WebView\". Update it from the Play Store.");
+        if (!store.canAdd(provider, Profiles.isSupported())) {
+            return json(!provider.multiAccount ? provider.displayName + " has one account."
+                    : "Several accounts need a newer \"Android System WebView\". Update it from the Play Store.");
         }
         Account added = store.add(provider.id, name, AccountStore.newId(provider.id));
         if (added == null) {
@@ -224,11 +225,6 @@ public final class AccountsBridge {
         host.runOnUiThread(host::onAccountsChanged);
     }
 
-    /** One account per provider without profiles (they would share the same cookies). */
-    private static boolean canAdd(AccountStore store, ProviderSpec provider) {
-        return !provider.isDuck() && (Profiles.isSupported() || store.ofProvider(provider.id).isEmpty());
-    }
-
     /** The saved launch choice, or "" (last used) if it names an account that was removed. */
     private static String launchChoice(AccountStore store, String saved) {
         String valid = DefaultAccounts.validChoice(store, saved, true);
@@ -266,7 +262,8 @@ public final class AccountsBridge {
                         .put("name", provider.displayName)
                         .put("badge", provider.badgeText)
                         .put("color", Scheme.hex(provider.badgeColor))
-                        .put("canAdd", canAdd(store, provider))
+                        .put("canAdd", store.canAdd(provider, Profiles.isSupported()))
+                        .put("single", !provider.multiAccount)
                         .put("accounts", list));
             }
             root.put("providers", providers);

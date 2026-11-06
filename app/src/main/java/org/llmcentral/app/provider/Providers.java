@@ -24,7 +24,7 @@ public final class Providers {
     public static final ProviderSpec DUCK = new ProviderSpec(
             DUCK_ID, "duck.ai", "https://duck.ai/",
             new String[]{"duck.ai", "duckduckgo.com"},
-            "D", 0xFFDE5833);
+            "D", 0xFFDE5833, null, false); // one account (no login)
 
     public static final ProviderSpec CHATGPT = new ProviderSpec(
             "chatgpt", "ChatGPT", "https://chatgpt.com/",

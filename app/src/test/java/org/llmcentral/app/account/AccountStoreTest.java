@@ -186,4 +186,28 @@ public class AccountStoreTest {
         assertFalse("null id", store.reorder(java.util.Arrays.asList("duck", "chatgpt", "claude", null)));
         assertEquals("nothing changed", before, ids(store.all()));
     }
+
+    // ---------------------------------------------------------------- one-account providers (2026-11-06)
+
+    /** A provider spec with the same id as a real provider but a chosen account rule (canAdd only reads id + flag). */
+    private static org.llmcentral.app.provider.ProviderSpec spec(String id, boolean multiAccount) {
+        return new org.llmcentral.app.provider.ProviderSpec(id, id, "https://" + id + ".example/",
+                new String[]{id + ".example"}, "X", 0xFF000000, null, multiAccount);
+    }
+
+    @Test
+    public void canAddFollowsTheOneAccountRule() {
+        AccountStore store = AccountStore.fromJson(null); // has one "chatgpt" account, no "nobody" account
+        // Several accounts: allowed with WebView profiles; without them only while the provider has none.
+        assertTrue(store.canAdd(spec("chatgpt", true), true));
+        assertFalse(store.canAdd(spec("chatgpt", true), false));
+        assertTrue(store.canAdd(spec("nobody", true), false));
+        // One account only: never a second one, even with profiles; the first one is always allowed.
+        assertFalse(store.canAdd(spec("chatgpt", false), true));
+        assertTrue(store.canAdd(spec("nobody", false), true));
+        assertTrue(store.canAdd(spec("nobody", false), false));
+        // duck.ai: never (it always exists and can't be removed).
+        assertFalse(store.canAdd(Providers.DUCK, true));
+        assertFalse(store.canAdd(null, true));
+    }
 }
