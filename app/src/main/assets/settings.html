@@ -269,6 +269,12 @@
             box-shadow: 0 1px 3px rgba(0, 0, 0, .3), 0 4px 8px 3px rgba(0, 0, 0, .15);
         }
         .sorting .drag-handle { cursor: grabbing; }
+        /* Manage accounts: a whole provider group is dragged (2026-11-06); the same slide and raised look. */
+        .sorting > .group { transition: transform .15s cubic-bezier(.2, 0, 0, 1); }
+        .sorting > .group.dragging {
+            transition: none; z-index: 2; position: relative; border-radius: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .3), 0 4px 8px 3px rgba(0, 0, 0, .15);
+        }
         .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
         /* Snackbar */
