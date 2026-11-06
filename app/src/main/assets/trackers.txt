@@ -37,6 +37,13 @@ zcode.z.ai/api/v1/zai/blank.gif
 rum.aliyuncs.com
 log.aliyuncs.com
 
+# Venice (PostHog analytics through Venice's own address: /flags, /surveys, the "phc_" project key; measured
+# 2026-11-06; EasyPrivacy ||t.venice.ai^). Venice's API is outerface.venice.ai, its sign-in clerk.venice.ai: not listed.
+t.venice.ai
+
+# Brave Search (daily/weekly/monthly usage pings, measured 2026-11-06; EasyPrivacy ||search.brave.com/api/feedback).
+search.brave.com/api/feedback
+
 # duck.ai
 improving.duckduckgo.com
 metrics-content.duckduckgo.com
@@ -64,6 +71,13 @@ browser-intake-ap2-datadoghq.com
 browser-intake-ddog-gov.com
 # Datadog reports sent through a site's own address
 ?ddsource
+
+# Cloudflare Web Analytics beacon (Venice, 2026-11-06; EasyPrivacy). Not Cloudflare's bot check (challenges.cloudflare.com).
+cloudflareinsights.com
+
+# Reddit ads pixel (Venice, 2026-11-06; EasyPrivacy ||alb.reddit.com^; pixel-config = the pixel's settings)
+alb.reddit.com
+pixel-config.reddit.com
 
 # Sentry (error reports)
 sentry.io

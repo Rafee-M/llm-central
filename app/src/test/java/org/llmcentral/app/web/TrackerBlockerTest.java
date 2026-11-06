@@ -118,6 +118,13 @@ public class TrackerBlockerTest {
             {"www.googletagmanager.com", "/gtag/js", "id=G-X"},
             {"stats.g.doubleclick.net", "/g/collect", "v=2"},
             {"www.google-analytics.com", "/g/collect", "v=2"},
+            // Venice and Brave Search (2026-11-06, measured with tools/provider-probe; all in EasyPrivacy)
+            {"t.venice.ai", "/flags/", "v=2"},
+            {"t.venice.ai", "/array/phc_x/config.js", null},
+            {"static.cloudflareinsights.com", "/beacon.min.js/x", null},
+            {"alb.reddit.com", "/rp.gif", "ts=1"},
+            {"pixel-config.reddit.com", "/pixels/a2_x", null},
+            {"search.brave.com", "/api/feedback", null},
     };
 
     /** What the sites need (sign-in, captcha, bot checks, pages, API, CDNs), from the same phone log. */
