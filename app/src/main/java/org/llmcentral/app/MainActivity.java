@@ -76,12 +76,15 @@ import org.llmcentral.app.web.TabLru;
 import org.llmcentral.app.web.TabManager;
 import org.llmcentral.app.account.Account;
 import org.llmcentral.app.account.AccountStore;
+import org.llmcentral.app.account.FirstStart;
 import org.llmcentral.app.provider.PromptPrefill;
+import org.llmcentral.app.provider.ProviderOrder;
 import org.llmcentral.app.provider.ProviderSpec;
 import org.llmcentral.app.provider.Providers;
 import org.llmcentral.app.ui.AboutWindow;
 import org.llmcentral.app.ui.BarPosition;
 import org.llmcentral.app.ui.FindBar;
+import org.llmcentral.app.ui.IntroWindow;
 import org.llmcentral.app.ui.ScriptsWindow;
 import org.llmcentral.app.ui.SettingsRestore;
 import org.llmcentral.app.ui.ProviderBadge;
@@ -205,6 +208,8 @@ public class MainActivity extends Activity {
     private long signOutsSeenAt = System.currentTimeMillis();
     // The open user-scripts window (Settings → User scripts), so a double tap can't open a second one.
     private android.app.Dialog scriptsWindow = null;
+    // First-start intro (ui/IntroWindow), while it is open; closed in onDestroy like the other windows.
+    private android.app.Dialog introDialog = null;
     // The open Settings window (closed in onDestroy so it can't leak when the screen is rebuilt).
     private android.app.Dialog settingsDialog = null;
     // The section the open Settings window was opened at (null = the top), saved in onSaveInstanceState so a
@@ -471,6 +476,75 @@ public class MainActivity extends Activity {
                     openSettings(settingsToRestore);
                 }
             });
+        }
+        maybeShowIntro();
+    }
+
+    /**
+     * First-start intro (owner, 2026-11-06; ui/IntroWindow + assets/intro.html): only on a new install, only on the main
+     * screen (account/FirstStart decides). An app that was already in use marks it as seen at once, so it never shows
+     * up after an update.
+     */
+    private void maybeShowIntro() {
+        if (isDrawerLayout()) {
+            return;
+        }
+        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+        if (prefs.getBoolean(FirstStart.PREF_DONE, false)) {
+            return;
+        }
+        long installed = 0, updated = 0;
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            installed = info.firstInstallTime;
+            updated = info.lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException e) {
+            updated = 1; // can't happen for our own package; then treat it as "already in use"
+        }
+        if (!FirstStart.shouldShow(false, prefs.contains(AccountStore.PREF_KEY), installed, updated)) {
+            prefs.edit().putBoolean(FirstStart.PREF_DONE, true).apply();
+            return;
+        }
+        getWindow().getDecorView().post(() -> {
+            if (isFinishing() || isDestroyed() || (introDialog != null && introDialog.isShowing())) {
+                return;
+            }
+            introDialog = IntroWindow.show(this, ProviderOrder.ordered(prefs.getString(ProviderOrder.PREF, null)),
+                    new IntroWindow.Host() {
+                        @Override
+                        public void finished(String choiceJson) {
+                            applyIntroChoice(choiceJson);
+                        }
+
+                        @Override
+                        public void leave() {
+                            // Back on the first page: leave the app; the intro shows again next time.
+                            introDialog.dismiss();
+                            finish();
+                        }
+                    });
+        });
+    }
+
+    /**
+     * "Get started": providers switched off lose their first account (none of them was opened yet), the dragged order
+     * becomes Manage accounts' provider order, and the intro is done. duck.ai always stays (account/FirstStart).
+     */
+    private void applyIntroChoice(String choiceJson) {
+        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+        FirstStart.Choice choice = FirstStart.parse(choiceJson);
+        SharedPreferences.Editor edit = prefs.edit();
+        if (choice != null) {
+            FirstStart.keepProviders(accounts, choice.enabled);
+            if (choice.order != null) {
+                edit.putString(ProviderOrder.PREF, ProviderOrder.toJson(choice.order));
+            }
+        }
+        edit.putString(AccountStore.PREF_KEY, accounts.toJson()) // saved now, so both screens see the same list
+                .putBoolean(FirstStart.PREF_DONE, true)
+                .apply();
+        if (tabManager != null) {
+            tabManager.updateAccounts(accounts); // menu and top bar follow; the account on screen is duck.ai
         }
     }
 
@@ -2933,6 +3007,9 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         // Windows still open when this screen is rebuilt (e.g. light/dark switched in the other screen) would
         // otherwise "leak" (Android logs WindowLeaked); closing them also frees their WebViews.
+        if (introDialog != null && introDialog.isShowing()) {
+            introDialog.dismiss(); // not finished: it shows again when the screen is built anew
+        }
         if (scriptsWindow != null && scriptsWindow.isShowing()) {
             scriptsWindow.dismiss();
         }

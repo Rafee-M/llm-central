@@ -109,7 +109,8 @@ public final class AboutWindow {
         return o.toString();
     }
 
-    private static String iconDataUrl(Activity activity) {
+    /** Also used by IntroWindow (the same icon on the first page). */
+    static String iconDataUrl(Activity activity) {
         try {
             // On Android 8+ this is an "adaptive icon": drawing it applies the phone's icon shape.
             Drawable icon = activity.getPackageManager().getApplicationIcon(activity.getApplicationInfo());

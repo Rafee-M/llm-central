@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Welcome to LLM Central</title>
+    <!--
+        First-start intro (owner, 2026-11-06), shown once on a new install by ui/IntroWindow (account/FirstStart decides).
+        Page 1: welcome. Page 2: choose providers (a switched-off provider gets no first account) and drag their order
+        (the order of Settings → Manage accounts only; provider/ProviderOrder).
+        Bridges: AndroidIntro.info() → {"name","icon","providers":[{"id","name","badge","color","single"}]},
+                 AndroidIntro.finish('{"enabled":[ids],"order":[ids]}'); AndroidTheme.css() (Material You colours).
+        Shared with Settings: lib/provider_logos.js (badges), lib/reorder.js (drag). Title font: Google Sans Medium
+        (OFL-1.1), cut down to the letters of the two titles (fonts/intro_title.woff2, 2.7 KB; THIRD_PARTY_NOTICES.md).
+        Battery: the reveal animations run once (about a second) and stop; nothing repeats; the phone's "Remove
+        animations" setting (prefers-reduced-motion) turns them off.
+    -->
+    <style>
+        :root {
+            --md-primary: #65558F; --md-on-primary: #FFFFFF; --md-tertiary: #7D5260;
+            --md-primary-container: #EADDFF; --md-on-primary-container: #4F378B;
+            --md-secondary-container: #E8DEF8; --md-on-secondary-container: #4A4458;
+            --md-surface: #FDF7FF; --md-on-surface: #1D1B20; --md-on-surface-variant: #49454F;
+            --md-surface-container-low: #F7F2FA; --md-surface-container-highest: #E6E0E9;
+            --md-outline: #79747E; --md-outline-variant: #CAC4D0;
+            color-scheme: light;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --md-primary: #D0BCFE; --md-on-primary: #381E72; --md-tertiary: #EFB8C8;
+                --md-primary-container: #4F378B; --md-on-primary-container: #EADDFF;
+                --md-secondary-container: #4A4458; --md-on-secondary-container: #E8DEF8;
+                --md-surface: #141218; --md-on-surface: #E6E0E9; --md-on-surface-variant: #CAC4D0;
+                --md-surface-container-low: #1D1B20; --md-surface-container-highest: #36343B;
+                --md-outline: #938F99; --md-outline-variant: #49454F;
+                color-scheme: dark;
+            }
+        }
+        @font-face {
+            font-family: "IntroDisplay";
+            src: url("fonts/intro_title.woff2") format("woff2");
+            font-weight: 500;
+            font-display: block; /* a local 2.7 KB file: no flash of another font before the reveal */
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body { background: var(--md-surface); }
+        body {
+            font-family: "Google Sans Text", "Google Sans", Roboto, system-ui, sans-serif;
+            color: var(--md-on-surface); font-size: 16px; line-height: 1.4; min-height: 100vh;
+            padding: max(24px, env(safe-area-inset-top)) 0 0;
+        }
+        button, input { font: inherit; color: inherit; }
+        svg { width: 24px; height: 24px; fill: currentColor; flex-shrink: 0; }
+        :focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+        .page { min-height: calc(100vh - max(24px, env(safe-area-inset-top))); display: flex; flex-direction: column; }
+        .page[hidden] { display: none; }
+        .page.entering { animation: enter .35s cubic-bezier(.2, 0, 0, 1) both; }
+        .page.entering.back { animation-name: enter-back; }
+        @keyframes enter { from { opacity: 0; transform: translateX(32px); } }
+        @keyframes enter-back { from { opacity: 0; transform: translateX(-32px); } }
+
+        /* ---------- Page 1: welcome ---------- */
+        .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 32px; }
+        .app-icon { width: 72px; height: 72px; border-radius: 22px; margin-bottom: 32px; animation: pop .6s cubic-bezier(.2, 0, 0, 1) both; }
+        .app-icon[src=""] { visibility: hidden; }
+        .display {
+            font-family: "IntroDisplay", "Google Sans", Roboto, sans-serif; font-weight: 500;
+            font-size: 44px; line-height: 1.12; letter-spacing: -0.5px;
+        }
+        .display .w { display: inline-block; animation: reveal .8s cubic-bezier(.2, 0, 0, 1) both; }
+        .display .w:nth-child(1) { animation-delay: .15s; }
+        .display .w:nth-child(2) { animation-delay: .27s; }
+        .display .w:nth-child(4) { animation-delay: .45s; }
+        .display .w:nth-child(5) { animation-delay: .57s; }
+        /* "LLM Central" in the app's own colours (Material You: from the wallpaper when that is on). */
+        .brand {
+            background: linear-gradient(100deg, var(--md-primary), var(--md-tertiary));
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            padding-bottom: .08em; /* keeps the descender-free gradient text from being clipped */
+        }
+        .lead { font-size: 18px; color: var(--md-on-surface-variant); margin-top: 20px; max-width: 32ch; }
+        .hero .lead { animation: fade .7s .85s ease-out both; }
+        @keyframes reveal { from { opacity: 0; transform: translateY(.45em); filter: blur(10px); } }
+        @keyframes pop { from { opacity: 0; transform: scale(.85); } }
+        @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
+
+        .bottom {
+            position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 16px 24px max(24px, env(safe-area-inset-bottom)); background: var(--md-surface);
+        }
+        .dots { display: flex; gap: 8px; }
+        .dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--md-outline-variant); transition: width .3s; }
+        .dots span.on { width: 24px; background: var(--md-primary); }
+        /* Material 3 FAB (primary container, 16 dp corners) with the arrow pointing right. */
+        .fab {
+            position: relative; width: 56px; height: 56px; border: 0; border-radius: 16px; overflow: hidden;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: var(--md-primary-container); color: var(--md-on-primary-container);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .3), 0 4px 8px 3px rgba(0, 0, 0, .15);
+        }
+        #welcome .fab { animation: fade .6s 1.05s ease-out both; }
+        .filled-btn, .text-btn {
+            position: relative; overflow: hidden; height: 40px; padding: 0 24px; border: 0; border-radius: 20px;
+            font-size: 14px; font-weight: 500;
+        }
+        .filled-btn { background: var(--md-primary); color: var(--md-on-primary); }
+        .text-btn { background: transparent; color: var(--md-primary); padding: 0 12px; }
+        .fab::after, .filled-btn::after, .text-btn::after, .icon-btn::after {
+            content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor;
+            opacity: 0; transition: opacity .15s; pointer-events: none;
+        }
+        .fab:active::after, .filled-btn:active::after, .text-btn:active::after, .icon-btn:active::after { opacity: .1; }
+
+        /* ---------- Page 2: providers ---------- */
+        .head { padding: 8px 24px 16px; }
+        .head .display { font-size: 32px; line-height: 1.2; }
+        .head .lead { font-size: 15px; margin-top: 12px; max-width: none; }
+        .list { display: flex; flex-direction: column; gap: 2px; margin: 0 16px; padding-bottom: 8px; }
+        .prow {
+            display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 8px 4px 8px 16px;
+            background: var(--md-surface-container-low); user-select: none; -webkit-user-select: none;
+        }
+        .prow:first-child { border-radius: 20px 20px 4px 4px; }
+        .prow:last-child { border-radius: 4px 4px 20px 20px; }
+        .prow:not(:first-child):not(:last-child) { border-radius: 4px; }
+        .prow .text { flex: 1; min-width: 0; }
+        .prow .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .prow .sub { font-size: 13px; color: var(--md-on-surface-variant); }
+        .badge {
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+            width: 40px; height: 40px; border-radius: 50%; font-weight: 700; font-size: 16px; color: #fff;
+        }
+        .badge svg { width: 56%; height: 56%; fill: #fff; }
+        .icon-btn {
+            position: relative; display: inline-flex; align-items: center; justify-content: center;
+            width: 48px; height: 48px; border-radius: 50%; border: 0; background: transparent;
+            color: var(--md-on-surface-variant); flex-shrink: 0;
+        }
+        .drag-handle { touch-action: none; cursor: grab; }
+        .sorting .prow { transition: transform .15s cubic-bezier(.2, 0, 0, 1); }
+        .sorting .prow.dragging {
+            transition: none; z-index: 2; position: relative; border-radius: 16px;
+            background: var(--md-surface-container-highest);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .3), 0 4px 8px 3px rgba(0, 0, 0, .15);
+        }
+        /* Material 3 switch (as in Settings). */
+        .switch { position: relative; display: inline-flex; flex-shrink: 0; }
+        .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
+        .track {
+            width: 52px; height: 32px; border-radius: 16px; display: flex; align-items: center;
+            background: var(--md-surface-container-highest); border: 2px solid var(--md-outline);
+            transition: background .2s, border-color .2s;
+        }
+        .thumb { width: 16px; height: 16px; border-radius: 50%; margin-left: 6px; background: var(--md-outline); transition: all .2s; }
+        .switch input:checked + .track { background: var(--md-primary); border-color: var(--md-primary); }
+        .switch input:checked + .track .thumb { width: 24px; height: 24px; margin-left: 22px; background: var(--md-on-primary); }
+        .switch input:disabled + .track { opacity: .38; }
+        .switch input:focus-visible + .track { outline: 2px solid var(--md-primary); outline-offset: 2px; }
+        .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+    </style>
+    <script>if (window.AndroidTheme) { document.write('<style id="app-theme">' + AndroidTheme.css() + '</style>'); }</script>
+</head>
+<body>
+    <section class="page" id="welcome" aria-labelledby="welcomeTitle">
+        <div class="hero">
+            <img class="app-icon" id="appIcon" src="" alt="">
+            <h1 class="display" id="welcomeTitle"><span class="w">Welcome</span> <span class="w">to</span><br><span class="w brand">LLM</span> <span class="w brand">Central</span></h1>
+            <p class="lead">You can use multiple providers with as many accounts as you desire</p>
+        </div>
+        <div class="bottom">
+            <div class="dots" aria-hidden="true"><span class="on"></span><span></span></div>
+            <button type="button" class="fab" id="next" aria-label="Next: choose your providers">
+                <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+            </button>
+        </div>
+    </section>
+
+    <section class="page" id="choose" aria-labelledby="chooseTitle" hidden>
+        <div class="head">
+            <h1 class="display" id="chooseTitle" tabindex="-1">Select the providers you want</h1>
+            <p class="lead">Each one you keep gets an account now. You can add more any time in Settings → Accounts. Drag a provider by its handle to change its place there.</p>
+        </div>
+        <div class="list" id="list" role="list" aria-label="Providers"></div>
+        <div class="visually-hidden" id="status" aria-live="polite"></div>
+        <div class="bottom">
+            <button type="button" class="text-btn" id="back">Back</button>
+            <div class="dots" aria-hidden="true"><span></span><span class="on"></span></div>
+            <button type="button" class="filled-btn" id="start">Get started</button>
+        </div>
+    </section>
+
+    <script src="lib/provider_logos.js"></script>
+    <script src="lib/reorder.js"></script>
+    <script>
+        'use strict';
+        const INTRO = window.AndroidIntro || null;
+        let info = { name: 'LLM Central', icon: '', providers: [] };
+        try { if (INTRO) info = Object.assign(info, JSON.parse(INTRO.info())); } catch (e) { /* keep the defaults */ }
+        if (info.icon) document.getElementById('appIcon').src = info.icon;
+
+        // The two drawn icons this page needs (Material Symbols, Apache 2.0, as in Settings).
+        const DRAG = 'M20 9H4v2h16V9zM4 15h16v-2H4v2z';
+        function el(tag, attrs, ...children) {
+            const node = document.createElement(tag);
+            for (const [k, v] of Object.entries(attrs || {})) {
+                if (v === null || v === undefined || v === false) continue;
+                if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+                else node.setAttribute(k, v === true ? '' : v);
+            }
+            for (const c of children) if (c !== null && c !== undefined) node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+            return node;
+        }
+        function svgIcon(d) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', d);
+            svg.append(path);
+            return svg;
+        }
+
+        // ---------- Page 2: one row per provider (names come from the app; inserted as text, never HTML)
+        const list = document.getElementById('list');
+        for (const p of info.providers) list.append(providerRow(p));
+        function providerRow(p) {
+            const isDuck = p.id === 'duck';
+            const badge = el('span', { class: 'badge', 'aria-hidden': 'true' });
+            ProviderLogos.fill(badge, p);
+            const label = 'l_' + p.id;
+            const sub = isDuck ? 'Always on' : p.single ? 'One account' : null;
+            const handle = el('button', { type: 'button', class: 'icon-btn drag-handle',
+                'aria-label': 'Move ' + p.name + ': drag, or use the arrow keys' }, svgIcon(DRAG));
+            const row = el('div', { class: 'prow', role: 'listitem', 'data-id': p.id },
+                badge,
+                el('div', { class: 'text' }, el('div', { class: 'title', id: label }, p.name), sub ? el('div', { class: 'sub' }, sub) : null),
+                el('label', { class: 'switch' },
+                    // duck.ai can't be switched off: it is the default for the assistant, sharing and the start screen.
+                    el('input', { type: 'checkbox', role: 'switch', checked: true, disabled: isDuck, 'aria-labelledby': label }),
+                    el('span', { class: 'track' }, el('span', { class: 'thumb' }))),
+                handle);
+            handle.addEventListener('pointerdown', (e) => Reorder.start(e, row, moved));
+            handle.addEventListener('keydown', (e) => Reorder.key(e, row, moved));
+            return row;
+        }
+        // A drop (or ↑/↓): put the rows in the new order (they keep their switches), announce the place.
+        function moved(ids, movedId) {
+            const rows = new Map([...list.children].map(r => [r.dataset.id, r]));
+            for (const id of ids) list.append(rows.get(id));
+            const row = rows.get(movedId);
+            const name = row.querySelector('.title').textContent;
+            document.getElementById('status').textContent = name + ': position ' + (ids.indexOf(movedId) + 1) + ' of ' + ids.length;
+            row.querySelector('.drag-handle').focus();
+        }
+
+        // ---------- Paging
+        let page = 0;
+        function show(index) {
+            const pages = [document.getElementById('welcome'), document.getElementById('choose')];
+            if (Reorder.active()) Reorder.cancel();
+            const back = index < page;
+            page = index;
+            pages.forEach((p, i) => { p.hidden = i !== index; p.classList.remove('entering', 'back'); });
+            const now = pages[index];
+            void now.offsetWidth; // restart the entrance animation
+            now.classList.add('entering');
+            if (back) now.classList.add('back');
+            window.scrollTo(0, 0);
+            (index === 1 ? document.getElementById('chooseTitle') : document.getElementById('next')).focus({ preventScroll: true });
+        }
+        document.getElementById('next').addEventListener('click', () => show(1));
+        document.getElementById('back').addEventListener('click', () => show(0));
+        document.getElementById('start').addEventListener('click', (e) => {
+            if (e.currentTarget.disabled) return;
+            e.currentTarget.disabled = true; // one answer only (a quick second tap must not send it again)
+            const rows = [...list.children];
+            const choice = {
+                enabled: rows.filter(r => r.querySelector('input').checked).map(r => r.dataset.id),
+                order: rows.map(r => r.dataset.id)
+            };
+            if (INTRO) INTRO.finish(JSON.stringify(choice));
+            else window.__finished = choice; // page checks without the app
+        });
+        // Called by the app when Back is pressed: page 2 → page 1 (true); on page 1 the app leaves (false).
+        window.handleBack = function () {
+            if (Reorder.active()) { Reorder.cancel(); return true; }
+            if (page === 1) { show(0); return true; }
+            return false;
+        };
+    </script>
+</body>
+</html>
