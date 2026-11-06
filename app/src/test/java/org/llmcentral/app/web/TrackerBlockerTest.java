@@ -145,6 +145,12 @@ public class TrackerBlockerTest {
             {"discord.com", "/api/oauth2/authorize", null},
             {"www.coinbase.com", "/oauth/authorize", null},
             {"login.coinbase.com", "/oauth2/auth", null},
+            // Lumo (2026-11-06, measured on lumo.proton.me): pages, API, Proton sign-in and its challenge frames
+            {"lumo.proton.me", "/guest", null},
+            {"lumo.proton.me", "/api/ai/v1/chat", null},
+            {"lumo-api.proton.me", "/", null},
+            {"account.proton.me", "/lumo", null},
+            {"account-api.proton.me", "/challenge/v4/html", "Type=0"},
             // Shared sign-in pages (provider/SignInHosts, 2026-10-29)
             {"accounts.google.com", "/o/oauth2/v2/auth", null},
             {"appleid.apple.com", "/auth/authorize", null},

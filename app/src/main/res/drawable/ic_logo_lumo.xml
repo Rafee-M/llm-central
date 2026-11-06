@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Lumo logo (Proton's cat), drawn white on the provider's coloured circle by ui/ProviderBadge.
+    Source: Proton's own Lumo favicon, ProtonMail/WebClients commit 9d46a79, applications/lumo/src/favicon.svg
+    (https://github.com/ProtonMail/WebClients), GPL-3.0 (the same licence as this app); Copyright (c) Proton AG.
+    Made one-colour for the badge: ears and head joined into one outline, eye whites cut out, pupils kept
+    (paper.js 0.12.18 boolean operations), centred and scaled to 23 of 24 units, then rewritten in relative
+    commands without arcs (svgpath 2.6.0: unarc, rel, round 3). Lumo is a trademark of Proton AG; it is used only
+    to name the service. See THIRD_PARTY_NOTICES.md.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M23.5 14.391c0 5.283-6.27 7.166-11.5 7.166-4.597 0-11.5-1.883-11.5-7.166 0-2.089 0.805-4.188 2.172-5.961l0.596-4.641c0.144-1.122 1.408-1.712 2.36-1.101l2.655 1.705c1.166-0.402 2.417-0.626 3.717-0.626 1.351 0 2.647 0.242 3.851 0.673l2.727-1.752c0.952-0.612 2.216-0.022 2.361 1.101l0.639 4.977c1.214 1.699 1.922 3.666 1.922 5.625z m-5.861 1.723c1.902-0.82 2.853-2.853 2.125-4.541-0.728-1.688-2.86-2.391-4.761-1.571-1.902 0.82-2.853 2.853-2.126 4.541 0.728 1.688 2.86 2.391 4.762 1.571z m-8.566-1.572c0.728-1.688-0.224-3.721-2.125-4.541-1.902-0.82-4.033-0.117-4.762 1.571-0.728 1.688 0.224 3.721 2.126 4.541 1.902 0.82 4.033 0.117 4.761-1.571z m7.081-1.548c0-1.13 0.562-2.045 1.255-2.046 0.693 0 1.255 0.916 1.255 2.046 0 1.13-0.562 2.045-1.255 2.045-0.693 0-1.255-0.916-1.255-2.045z m-10.629 0.157c0-1.13 0.562-2.045 1.255-2.045 0.693 0 1.255 0.916 1.255 2.045 0 1.13-0.562 2.045-1.255 2.045-0.693 0-1.255-0.916-1.255-2.045z" />
+</vector>

@@ -68,9 +68,17 @@ public final class Providers {
             new String[]{"venice.ai", "discord.com", "www.coinbase.com", "login.coinbase.com"},
             "V", 0xFFE05A2D);
 
+    // Proton's Lumo (2026-11-06, owner). Only Lumo and Proton's sign-in page (account.proton.me/lumo) are its own: never
+    // proton.me itself, so Proton Mail, Drive, Calendar and proton.me's pages open in the browser. Works signed out
+    // (lumo.proton.me/guest). Purple = the body colour of Lumo's favicon.
+    public static final ProviderSpec LUMO = new ProviderSpec(
+            "lumo", "Lumo", "https://lumo.proton.me/",
+            new String[]{"lumo.proton.me", "account.proton.me"},
+            "L", 0xFF6D4AFF);
+
     /** All providers, in switcher order. Unmodifiable. */
     public static final List<ProviderSpec> ALL =
-            Collections.unmodifiableList(Arrays.asList(DUCK, CHATGPT, CLAUDE, DEEPSEEK, ZAI, GEMINI, VENICE));
+            Collections.unmodifiableList(Arrays.asList(DUCK, CHATGPT, CLAUDE, DEEPSEEK, ZAI, GEMINI, VENICE, LUMO));
 
     private Providers() {
         // Only static members.

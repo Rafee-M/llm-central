@@ -161,4 +161,19 @@ public class ProvidersTest {
         assertTrue(Providers.VENICE.loadsInApp("appleid.apple.com"));
         assertTrue(Providers.VENICE.multiAccount);
     }
+
+    /** Lumo (2026-11-06): only Lumo and Proton's sign-in page; Proton Mail, Drive and proton.me open in the browser. */
+    @Test
+    public void lumoOwnsOnlyLumoAndProtonSignIn() throws Exception {
+        assertSame(Providers.LUMO, Providers.byId("lumo"));
+        assertTrue(Providers.ALL.contains(Providers.LUMO));
+        assertEquals("lumo.proton.me", new URI(Providers.LUMO.homeUrl).getHost());
+        assertTrue(Providers.LUMO.ownsHost("lumo.proton.me"));
+        assertTrue(Providers.LUMO.ownsHost("account.proton.me"));
+        for (String host : new String[]{"proton.me", "mail.proton.me", "drive.proton.me", "calendar.proton.me",
+                "account-api.proton.me", "evillumo.proton.me.example"}) {
+            assertFalse(host, Providers.LUMO.ownsHost(host));
+        }
+        assertTrue(Providers.LUMO.multiAccount);
+    }
 }
