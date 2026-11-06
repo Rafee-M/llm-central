@@ -76,9 +76,18 @@ public final class Providers {
             new String[]{"lumo.proton.me", "account.proton.me"},
             "L", 0xFF6D4AFF);
 
+    // Brave Search's "Ask" (2026-11-06, owner): ONE account only (multiAccount false: Settings shows no ➕; AccountStore
+    // refuses a second). Needs no sign-in. Only search.brave.com is its own: brave.com and the links in answers open in
+    // the browser. No prompt address: /ask?q= runs the question at once, so shared text is typed in (web/PromptFiller).
+    // Orange = the middle stop of Lobe Icons' brave-color.svg gradient.
+    public static final ProviderSpec BRAVE = new ProviderSpec(
+            "brave", "Brave Search", "https://search.brave.com/ask",
+            new String[]{"search.brave.com"},
+            "B", 0xFFFF4000, null, false);
+
     /** All providers, in switcher order. Unmodifiable. */
     public static final List<ProviderSpec> ALL =
-            Collections.unmodifiableList(Arrays.asList(DUCK, CHATGPT, CLAUDE, DEEPSEEK, ZAI, GEMINI, VENICE, LUMO));
+            Collections.unmodifiableList(Arrays.asList(DUCK, CHATGPT, CLAUDE, DEEPSEEK, ZAI, GEMINI, VENICE, LUMO, BRAVE));
 
     private Providers() {
         // Only static members.

@@ -151,6 +151,11 @@ public class TrackerBlockerTest {
             {"lumo-api.proton.me", "/", null},
             {"account.proton.me", "/lumo", null},
             {"account-api.proton.me", "/challenge/v4/html", "Type=0"},
+            // Brave Search (2026-11-06, measured on search.brave.com/ask): the page, the answer API, its file CDN
+            {"search.brave.com", "/ask", null},
+            {"search.brave.com", "/api/tap/v1/has_current_state", null},
+            {"search.brave.com", "/search", "q=x"},
+            {"cdn.search.brave.com", "/serp/v3/_app/immutable/chunks/x.js", null},
             // Shared sign-in pages (provider/SignInHosts, 2026-10-29)
             {"accounts.google.com", "/o/oauth2/v2/auth", null},
             {"appleid.apple.com", "/auth/authorize", null},

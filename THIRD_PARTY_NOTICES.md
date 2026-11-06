@@ -26,17 +26,17 @@ for the badge: one colour (ears and head as one outline, eye whites cut out, pup
 rewritten without arcs. Lumo is a trademark of Proton AG. LLM Central uses it only to show that an account is Lumo; it
 is not affiliated with or endorsed by Proton.
 
-## Provider logos (ChatGPT, Claude, DeepSeek, Z.ai, Gemini, Venice)
+## Provider logos (ChatGPT, Claude, DeepSeek, Z.ai, Gemini, Venice, Brave)
 
 Files: `app/src/main/res/drawable/ic_logo_chatgpt.xml`, `ic_logo_claude.xml`, `ic_logo_deepseek.xml`,
-`ic_logo_zai.xml`, `ic_logo_gemini.xml`, `ic_logo_venice.xml`, and the same shapes in `app/src/main/assets/settings.html` (`LOGOS`, original
+`ic_logo_zai.xml`, `ic_logo_gemini.xml`, `ic_logo_venice.xml`, `ic_logo_brave.xml`, and the same shapes in `app/src/main/assets/settings.html` (`LOGOS`, original
 paths).
 
 Source: [Lobe Icons](https://github.com/lobehub/lobe-icons) 1.95.1 (`@lobehub/icons-static-svg`,
-files `icons/openai.svg`, `icons/claude.svg`, `icons/deepseek.svg`, `icons/zai.svg`, `icons/gemini.svg`, `icons/venice.svg`). For Android the path data
+files `icons/openai.svg`, `icons/claude.svg`, `icons/deepseek.svg`, `icons/zai.svg`, `icons/gemini.svg`, `icons/venice.svg`, `icons/brave.svg`). For Android the path data
 was rewritten without arcs, in relative commands (same shapes), so Android's vector reader handles it.
 
-The logos are trademarks of their owners (OpenAI, Anthropic, DeepSeek, Z.ai / Zhipu AI, Google, Venice.ai). LLM Central uses them only to
+The logos are trademarks of their owners (OpenAI, Anthropic, DeepSeek, Z.ai / Zhipu AI, Google, Venice.ai, Brave Software). LLM Central uses them only to
 show which service an account belongs to; it is not affiliated with or endorsed by these companies.
 
 ```

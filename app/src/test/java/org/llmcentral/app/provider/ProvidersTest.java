@@ -2,6 +2,7 @@ package org.llmcentral.app.provider;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -135,7 +136,7 @@ public class ProvidersTest {
     @Test
     public void onlyDuckAndBraveHaveOneAccount() {
         // duck.ai needs no login (one account, R-PROV-4); every other provider may have several, unless listed here.
-        java.util.Set<String> single = new java.util.HashSet<>(java.util.Arrays.asList("duck"));
+        java.util.Set<String> single = new java.util.HashSet<>(java.util.Arrays.asList("duck", "brave"));
         for (ProviderSpec p : Providers.ALL) {
             assertEquals(p.id, !single.contains(p.id), p.multiAccount);
         }
@@ -175,5 +176,22 @@ public class ProvidersTest {
             assertFalse(host, Providers.LUMO.ownsHost(host));
         }
         assertTrue(Providers.LUMO.multiAccount);
+    }
+
+    /** Brave Search (2026-11-06): only search.brave.com; brave.com, its account pages and the results' links open outside. */
+    @Test
+    public void braveOwnsOnlySearchAndHasOneAccount() throws Exception {
+        assertSame(Providers.BRAVE, Providers.byId("brave"));
+        assertTrue(Providers.ALL.contains(Providers.BRAVE));
+        URI home = new URI(Providers.BRAVE.homeUrl);
+        assertEquals("search.brave.com", home.getHost());
+        assertEquals("/ask", home.getPath());
+        assertTrue(Providers.BRAVE.ownsHost("search.brave.com"));
+        for (String host : new String[]{"brave.com", "account.brave.com", "cdn.search.brave.com.example",
+                "talk.brave.com", "evilsearch.brave.com"}) {
+            assertFalse(host, Providers.BRAVE.ownsHost(host));
+        }
+        assertFalse(Providers.BRAVE.multiAccount);
+        assertNull("?q= would run the search at once, so no prompt address", Providers.BRAVE.promptUrl);
     }
 }
