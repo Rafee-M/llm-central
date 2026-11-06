@@ -134,6 +134,17 @@ public class TrackerBlockerTest {
             {"www.google.com", "/js/bg/x.js", null},
             {"lh3.googleusercontent.com", "/a/default-user", null},
             {"play.google.com", "/store/apps/details", "id=com.google.android.apps.bard"}, // only /log is telemetry
+            // Venice (2026-11-06, measured on venice.ai/chat/classic): pages, API, Clerk sign-in and its bot check,
+            // the Discord and Coinbase sign-ins
+            {"venice.ai", "/chat/classic", null},
+            {"venice.ai", "/_next/static/chunks/x.js", null},
+            {"outerface.venice.ai", "/api/inference/x", null},
+            {"clerk.venice.ai", "/v1/client", null},
+            {"cdn.protect.clerk.com", "/ins_x/c", null},
+            {"1-x-l.client.protect.clerk.com", "/ins_x/loader.js", null},
+            {"discord.com", "/api/oauth2/authorize", null},
+            {"www.coinbase.com", "/oauth/authorize", null},
+            {"login.coinbase.com", "/oauth2/auth", null},
             // Shared sign-in pages (provider/SignInHosts, 2026-10-29)
             {"accounts.google.com", "/o/oauth2/v2/auth", null},
             {"appleid.apple.com", "/auth/authorize", null},

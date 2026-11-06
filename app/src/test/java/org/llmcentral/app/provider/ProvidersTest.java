@@ -140,4 +140,25 @@ public class ProvidersTest {
             assertEquals(p.id, !single.contains(p.id), p.multiAccount);
         }
     }
+
+    /** Venice (2026-11-06): its site, plus the Discord and Coinbase sign-ins its Clerk page offers (traced in Chromium). */
+    @Test
+    public void veniceOwnsItsSiteAndItsSignIns() throws Exception {
+        assertSame(Providers.VENICE, Providers.byId("venice"));
+        assertTrue(Providers.ALL.contains(Providers.VENICE));
+        URI home = new URI(Providers.VENICE.homeUrl);
+        assertEquals("venice.ai", home.getHost());
+        assertEquals("/chat/classic", home.getPath());
+        for (String host : new String[]{"venice.ai", "clerk.venice.ai", "outerface.venice.ai", "discord.com",
+                "www.coinbase.com", "login.coinbase.com"}) {
+            assertTrue(host, Providers.VENICE.ownsHost(host));
+        }
+        for (String host : new String[]{"evilvenice.ai", "venice.ai.example", "discordapp.com", "coinbase.com",
+                "help.coinbase.com", "clerk.com", "walletconnect.com"}) {
+            assertFalse(host, Providers.VENICE.ownsHost(host));
+        }
+        assertTrue(Providers.VENICE.loadsInApp("accounts.google.com"));
+        assertTrue(Providers.VENICE.loadsInApp("appleid.apple.com"));
+        assertTrue(Providers.VENICE.multiAccount);
+    }
 }

@@ -59,9 +59,18 @@ public final class Providers {
             new String[]{"gemini.google.com"},
             "Ge", 0xFF3186FF);
 
+    // Venice (2026-11-06, owner): the "classic" chat page. Sign-in is Clerk on venice.ai (clerk.venice.ai) with Apple and
+    // Google (shared, SignInHosts), Discord and Coinbase (their OAuth pages, traced in Chromium: discord.com/oauth2,
+    // www.coinbase.com/oauth → login.coinbase.com). Owning discord.com/coinbase also means their links from a Venice
+    // chat open in its tab (like github.com for Z.ai). Orange = the fill of Lobe Icons' venice-color.svg.
+    public static final ProviderSpec VENICE = new ProviderSpec(
+            "venice", "Venice", "https://venice.ai/chat/classic",
+            new String[]{"venice.ai", "discord.com", "www.coinbase.com", "login.coinbase.com"},
+            "V", 0xFFE05A2D);
+
     /** All providers, in switcher order. Unmodifiable. */
     public static final List<ProviderSpec> ALL =
-            Collections.unmodifiableList(Arrays.asList(DUCK, CHATGPT, CLAUDE, DEEPSEEK, ZAI, GEMINI));
+            Collections.unmodifiableList(Arrays.asList(DUCK, CHATGPT, CLAUDE, DEEPSEEK, ZAI, GEMINI, VENICE));
 
     private Providers() {
         // Only static members.

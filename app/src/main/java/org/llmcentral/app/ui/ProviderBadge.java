@@ -82,6 +82,8 @@ public final class ProviderBadge {
             return R.drawable.ic_logo_zai;
         } else if (provider == Providers.GEMINI) {
             return R.drawable.ic_logo_gemini;
+        } else if (provider == Providers.VENICE) {
+            return R.drawable.ic_logo_venice;
         }
         return 0;
     }
