@@ -12,6 +12,9 @@ ab.chatgpt.com
 chatgpt.com/ces/v1/
 chat.openai.com/ces/v1/
 chatgpt.com/awe/api/v2/rum
+# Signed-out usage events ("business", "performance"), ~10 per minute while idle (measured 2026-11-06;
+# EasyPrivacy ||chatgpt.com/unauth-mweb/events/).
+chatgpt.com/unauth-mweb/events/
 auth.openai.com/awe/api/v2/rum
 csp.withgoogle.com
 

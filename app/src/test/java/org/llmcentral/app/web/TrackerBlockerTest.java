@@ -125,6 +125,7 @@ public class TrackerBlockerTest {
             {"alb.reddit.com", "/rp.gif", "ts=1"},
             {"pixel-config.reddit.com", "/pixels/a2_x", null},
             {"search.brave.com", "/api/feedback", null},
+            {"chatgpt.com", "/unauth-mweb/events/business", null},
     };
 
     /** What the sites need (sign-in, captcha, bot checks, pages, API, CDNs), from the same phone log. */
