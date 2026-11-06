@@ -73,8 +73,7 @@ https://github.com/SilentCoderHere/aihub-config-data (MIT). Thanks to all of the
 
 ## Intro title font (Google Sans Medium)
 
-File: `app/src/main/assets/fonts/intro_title.woff2`, used only for the two titles of the first-start intro
-(`assets/intro.html`). Source: `@fontsource/google-sans` 5.3.2 (`files/google-sans-latin-500-normal.woff2`), cut down
+Embedded (base64, 2.7 KB) in `app/src/main/assets/intro.html`, used only for the two titles of the first-start intro. Source: `@fontsource/google-sans` 5.3.2 (`files/google-sans-latin-500-normal.woff2`), cut down
 with fontTools 4.60.1 `pyftsubset` to the 24 letters of those titles (the font's name table, with its copyright, is
 kept). Copyright 2025 The Google Sans Project Authors (github.com/googlefonts/googlesans), licensed under the SIL Open
 Font License 1.1:

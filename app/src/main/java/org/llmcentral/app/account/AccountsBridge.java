@@ -132,7 +132,6 @@ public final class AccountsBridge {
         return json(null);
     }
 
-    /** Shows or hides an account in the switcher menu; the last visible one can't be hidden (R-ACC-6). */
     /**
      * Manage accounts → a provider dragged to a new place (owner, 2026-11-06). Only the order providers are listed in
      * there (and in the intro); accounts and the account menu are not affected. Refused unless it names every
@@ -148,6 +147,7 @@ public final class AccountsBridge {
         return json(null);
     }
 
+    /** Shows or hides an account in the switcher menu; the last visible one can't be hidden (R-ACC-6). */
     @JavascriptInterface
     public String setAccountVisible(String id, boolean visible) {
         AccountStore store = host.accounts();
