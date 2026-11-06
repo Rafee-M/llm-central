@@ -524,7 +524,8 @@
         </header>
         <main>
             <div id="accountGroups"></div>
-            <p class="hint">Each account keeps its own logins and site data, separate from all others.</p>
+            <p class="hint">Each account keeps its own logins and site data, separate from all others. Drag a provider by its handle to change the order of this list.</p>
+            <div class="visually-hidden" id="manageStatus" aria-live="polite"></div>
             <p class="hint" id="singleAccountHint" hidden>Several accounts per provider need a newer “Android System WebView”. Update it from the Play Store.</p>
         </main>
     </div>
@@ -727,11 +728,12 @@
             root.replaceChildren();
             document.getElementById('singleAccountHint').hidden = accountsData.multiAccount !== false;
             for (const p of accountsData.providers) {
-                const group = el('div', { class: 'group' });
+                // One group per provider, in the user's provider order; its handle drags the whole group.
+                const group = el('div', { class: 'group', 'data-id': p.id });
                 const count = p.accounts.length;
                 if (p.id === 'duck') {
                     // duck.ai has exactly one account and needs no login: a single row is enough.
-                    for (const a of p.accounts) group.append(accountRow(p, a, true));
+                    for (const a of p.accounts) group.append(accountRow(p, a, true, providerHandle(p, group)));
                     root.append(group);
                     continue;
                 }
@@ -745,7 +747,8 @@
                     p.single && count > 0 ? null : el('button', {
                         type: 'button', class: 'icon-btn tonal', 'aria-label': 'Add ' + p.name + ' account',
                         disabled: !p.canAdd, onclick: () => openAddDialog(p)
-                    }, icon('add'))));
+                    }, icon('add')),
+                    providerHandle(p, group)));
                 for (const a of p.accounts) group.append(accountRow(p, a, false));
                 root.append(group);
             }
@@ -872,7 +875,28 @@
         // One account: tap = open it, eye = show/hide it in the account menu, ⋮ = more actions. withBadge: show the
         // provider badge (duck.ai row). Second line only when there is something to say: the "Open" chip (the account
         // on screen) and/or duck.ai's "No login needed"; any other row stays one line.
-        function accountRow(p, a, withBadge) {
+        // Manage accounts: the drag handle of a provider's group (owner, 2026-11-06). The order only changes how
+        // providers are listed here and in the intro (provider/ProviderOrder), never the accounts or the menu.
+        function providerHandle(p, group) {
+            const handle = el('button', { type: 'button', class: 'icon-btn drag-handle',
+                'aria-label': 'Move ' + p.name + ': drag, or use the arrow keys' }, icon('drag'));
+            handle.addEventListener('pointerdown', (e) => Reorder.start(e, group, saveProviderOrder));
+            handle.addEventListener('keydown', (e) => Reorder.key(e, group, saveProviderOrder));
+            return handle;
+        }
+        // Sends the provider order; the answer (the saved order, or an error and the real one) redraws the list.
+        function saveProviderOrder(ids, movedId) {
+            applyAccounts(ACC.reorderProviders(JSON.stringify(ids)));
+            const providers = accountsData.providers || [];
+            const index = providers.findIndex(p => p.id === movedId);
+            if (index < 0) return;
+            document.getElementById('manageStatus').textContent =
+                providers[index].name + ': position ' + (index + 1) + ' of ' + providers.length;
+            const handle = document.querySelector('#accountGroups > .group[data-id="' + CSS.escape(movedId) + '"] .drag-handle');
+            if (handle) handle.focus();
+        }
+
+        function accountRow(p, a, withBadge, handle) {
             const isCurrent = a.id === accountsData.current;
             const meta = [];
             if (isCurrent) meta.push(el('span', { class: 'chip' }, 'Open'));
@@ -896,7 +920,8 @@
                         'aria-label': 'Show ' + a.name + ' in the menu', 'aria-pressed': String(a.visible),
                         onclick: () => toggleVisible(a) }, icon(a.visible ? 'eye' : 'eyeOff')),
                     el('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Options for ' + a.name,
-                        onclick: () => openAccountSheet(a.id) }, icon('more'))));
+                        onclick: () => openAccountSheet(a.id) }, icon('more')),
+                    handle || null));
         }
 
         // The eye button: the same request as the ⋮ sheet's "Show in the switcher menu" switch. The app may refuse

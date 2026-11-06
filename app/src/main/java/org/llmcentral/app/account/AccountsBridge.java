@@ -6,6 +6,7 @@ import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.llmcentral.app.provider.ProviderOrder;
 import org.llmcentral.app.provider.ProviderSpec;
 import org.llmcentral.app.provider.Providers;
 import org.llmcentral.app.theme.Scheme;
@@ -132,6 +133,21 @@ public final class AccountsBridge {
     }
 
     /** Shows or hides an account in the switcher menu; the last visible one can't be hidden (R-ACC-6). */
+    /**
+     * Manage accounts → a provider dragged to a new place (owner, 2026-11-06). Only the order providers are listed in
+     * there (and in the intro); accounts and the account menu are not affected. Refused unless it names every
+     * provider exactly once.
+     */
+    @JavascriptInterface
+    public String reorderProviders(String idsJson) {
+        List<String> ids = ProviderOrder.parse(idsJson);
+        if (ids == null) {
+            return json("Couldn't save the order.");
+        }
+        host.prefs().edit().putString(ProviderOrder.PREF, ProviderOrder.toJson(ids)).apply();
+        return json(null);
+    }
+
     @JavascriptInterface
     public String setAccountVisible(String id, boolean visible) {
         AccountStore store = host.accounts();
@@ -252,7 +268,8 @@ public final class AccountsBridge {
             }
             root.put("order", order);
             JSONArray providers = new JSONArray();
-            for (ProviderSpec provider : Providers.ALL) {
+            // In the user's provider order (Manage accounts drag handles, intro; provider/ProviderOrder).
+            for (ProviderSpec provider : ProviderOrder.ordered(prefs.getString(ProviderOrder.PREF, null))) {
                 JSONArray list = new JSONArray();
                 for (Account a : store.ofProvider(provider.id)) {
                     list.put(new JSONObject().put("id", a.id).put("name", a.name).put("visible", a.visible));
