@@ -67,6 +67,7 @@ import org.llmcentral.app.web.LoadErrors;
 import org.llmcentral.app.web.AppBridge;
 import org.llmcentral.app.web.NavigationPolicy;
 import org.llmcentral.app.web.PageZoom;
+import org.llmcentral.app.web.ReduceMotion;
 import org.llmcentral.app.web.SignInUserAgent;
 import org.llmcentral.app.web.ThirdPartyCookies;
 import org.llmcentral.app.web.TrackerBlocking;
@@ -276,6 +277,21 @@ public class MainActivity extends Activity {
         NativeTheme.styleProgressBar(progressBar, scheme);
         if (findBar != null) {
             findBar.restyle(scheme);
+        }
+        // Appearance → "Reduce animations" (web/ReduceMotion): runs after a change in Settings and whenever the screen
+        // comes back, so the other screen (drawer) follows too; tabs that already match are left alone.
+        syncReduceMotion();
+    }
+
+    /** Makes every open tab follow "Reduce animations"; a tab whose state changes reloads once. */
+    private void syncReduceMotion() {
+        if (tabManager == null) {
+            return;
+        }
+        boolean on = ReduceMotion.isOn(getSharedPreferences("duck_assist_prefs", MODE_PRIVATE));
+        for (WebView tab : tabManager.liveWebViews()) {
+            Account account = tabManager.accountOf(tab);
+            ReduceMotion.sync(this, tab, account != null ? Providers.byId(account.providerId) : Providers.DUCK, on);
         }
     }
 
@@ -939,6 +955,9 @@ public class MainActivity extends Activity {
         // "Pinch zooms the page" (web/PageZoom): set up before the tab loads its first page.
         PageZoom.apply(this, webView, provider,
                 PageZoom.isOn(getSharedPreferences("duck_assist_prefs", MODE_PRIVATE)));
+        // "Reduce animations" (web/ReduceMotion, on by default): the sites learn it when a page starts.
+        ReduceMotion.apply(this, webView, provider,
+                ReduceMotion.isOn(getSharedPreferences("duck_assist_prefs", MODE_PRIVATE)));
 
         // The app draws its own provider icons, so the sites' favicons (tab icons) are never needed:
         // skipping their download saves data and a little time (PROJECT.md R-PERF-4).

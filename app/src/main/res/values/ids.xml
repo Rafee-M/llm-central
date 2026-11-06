@@ -5,6 +5,8 @@
     <item name="tag_desktop_mode" type="id" />
     <!-- web/PageZoom keeps its per-tab state here ("Pinch zooms the page"). -->
     <item name="tag_page_zoom" type="id" />
+    <!-- web/ReduceMotion keeps its per-tab state here ("Reduce animations"). -->
+    <item name="tag_reduce_motion" type="id" />
     <!-- web/TabManager: the address of a page that failed to load in this tab (retry screen, O-M4). -->
     <item name="tag_load_failed" type="id" />
     <!-- web/SignInUserAgent: the user agent a tab or pop-up had before Google's sign-in page needed another one. -->

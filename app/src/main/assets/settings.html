@@ -477,6 +477,14 @@
                         <div class="sub" id="d_rao">Applies when the bar is at the bottom</div></div>
                     <label class="switch"><input type="checkbox" role="switch" id="reverse_accounts" aria-labelledby="l_rao" aria-describedby="d_rao"><span class="track"><span class="thumb"></span></span></label>
                 </div>
+                <!-- Tells every account's chat pages that you prefer less motion (web/ReduceMotion, reduce_motion.js;
+                     owner 2026-11-06, on by default). Saves battery where a site animates while you read (Lumo). -->
+                <div class="row">
+                    <svg viewBox="0 0 24 24"><path d="M15 2c-2.71 0-5.05 1.54-6.22 3.78-1.28.67-2.34 1.72-3 3C3.54 9.95 2 12.29 2 15c0 3.87 3.13 7 7 7 2.71 0 5.05-1.54 6.22-3.78 1.28-.67 2.34-1.72 3-3C20.46 14.05 22 11.71 22 9c0-3.87-3.13-7-7-7zM9 20c-2.76 0-5-2.24-5-5 0-1.12.37-2.16 1-3 0 3.87 3.13 7 7 7-.84.63-1.88 1-3 1zm3-3c-2.76 0-5-2.24-5-5 0-1.12.37-2.16 1-3 0 3.86 3.13 6.99 7 7-.84.63-1.88 1-3 1zm4.7-3.3c-.53.19-1.1.3-1.7.3-2.76 0-5-2.24-5-5 0-.6.11-1.17.3-1.7.53-.19 1.1-.3 1.7-.3 2.76 0 5 2.24 5 5 0 .6-.11 1.17-.3 1.7zM19 12c0-3.86-3.13-6.99-7-7 .84-.63 1.87-1 3-1 2.76 0 5 2.24 5 5 0 1.12-.37 2.16-1 3z"/></svg>
+                    <div class="text"><div class="title" id="l_rm">Reduce animations</div>
+                        <div class="sub" id="d_rm">Asks chat sites to skip moving backgrounds and effects. Saves battery. Open pages reload once.</div></div>
+                    <label class="switch"><input type="checkbox" role="switch" id="reduce_motion" aria-labelledby="l_rm" aria-describedby="d_rm"><span class="track"><span class="thumb"></span></span></label>
+                </div>
                 <!-- Text size of the chat pages (pref text_zoom, the same value the text-size pinch sets).
                      Slider 50–150 % so 100 % is in the middle (owner, 2026-10-31); a pinch may still go to 300 %
                      (MainActivity), then the slider sits at its end and the number shows the real size. -->
@@ -1117,6 +1125,7 @@
                 ? 'Use colours from your wallpaper' : 'Needs Android 12 or newer';
             document.getElementById('bar_at_bottom').checked = appearance.barAtBottom === true;       // missing = top
             document.getElementById('reverse_accounts').checked = appearance.reverseAccounts !== false; // missing = on
+            document.getElementById('reduce_motion').checked = appearance.reduceMotion !== false;       // missing = on
         }
         function loadAppearance() {
             if (!AP) return;
@@ -1373,6 +1382,9 @@
             });
             document.getElementById('reverse_accounts').addEventListener('change', (e) => {
                 if (AP && AP.setReverseAccounts) renderAppearance(parse(AP.setReverseAccounts(e.target.checked)));
+            });
+            document.getElementById('reduce_motion').addEventListener('change', (e) => {
+                if (AP && AP.setReduceMotion) renderAppearance(parse(AP.setReduceMotion(e.target.checked)));
             });
             // The app bar gets a tinted background once the page scrolls under it (Material 3).
             window.addEventListener('scroll', () => {
