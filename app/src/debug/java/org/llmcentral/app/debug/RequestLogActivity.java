@@ -87,7 +87,8 @@ public final class RequestLogActivity extends Activity {
     private void refresh() {
         long now = System.currentTimeMillis();
         RequestLog.Summary s = RequestLog.get().summary(now);
-        summary.setText(getString(R.string.request_log_summary, s.seconds, s.accounts, s.rows, s.requests, s.dropped));
+        summary.setText(getString(R.string.request_log_summary, s.seconds, s.accounts, s.rows, s.requests, s.blocked,
+                s.notRecorded));
         String[] lines = export().split("\n");
         StringBuilder shown = new StringBuilder();
         for (int i = 0; i < Math.min(lines.length, PREVIEW_LINES); i++) {

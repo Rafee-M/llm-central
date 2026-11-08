@@ -36,8 +36,13 @@ public final class RequestLog {
 
     /** A tab's own page requests ({@code WebViewClient.shouldInterceptRequest}). */
     public static final String PAGE = "page";
-    /** Requests of an account's service worker (a page's background script). */
+    /**
+     * Requests of an account's workers: service workers (a site's background script) and shared workers; WebView sends
+     * them to the container's {@code ServiceWorkerClient}, not the tab's (web/WorkerBlocking).
+     */
     public static final String WORKER = "worker";
+    /** Requests of a sign-in pop-up window (web/PopupWindows), which has its own WebViewClient. */
+    public static final String POPUP = "popup";
 
     public static final int MAX_ROWS = 3_000;
     public static final int MAX_PAGE_HOSTS = 6;
@@ -77,7 +82,8 @@ public final class RequestLog {
 
     private final Map<String, Row> rows = new HashMap<>();
     private long startMillis;
-    private int dropped;
+    // New hosts that didn't fit any more (MAX_ROWS). Called "dropped" until 2026-11-08, which read as "not blocked".
+    private int notRecorded;
 
     public RequestLog(long startMillis) {
         this.startMillis = startMillis;
@@ -94,9 +100,9 @@ public final class RequestLog {
     /**
      * Counts one request. Anything that isn't an http(s) address with a host (data:, blob:, about:…) is ignored.
      *
-     * @param source   {@link #PAGE} or {@link #WORKER}
-     * @param pageHost host of the page the tab showed (null for service workers)
-     * @param blocked  the request was answered by the app instead of the network (tracker blocking, later)
+     * @param source   {@link #PAGE}, {@link #POPUP} or {@link #WORKER}
+     * @param pageHost host of the page the tab or pop-up showed (null for workers)
+     * @param blocked  the request was answered by the app instead of the network (tracker blocking)
      */
     public synchronized void record(String accountId, String providerId, String source, String url, String method,
                                     boolean mainFrame, String pageHost, boolean blocked, long nowMillis) {
@@ -109,7 +115,7 @@ public final class RequestLog {
         Row row = rows.get(key);
         if (row == null) {
             if (rows.size() >= MAX_ROWS) {
-                dropped++;
+                notRecorded++;
                 return;
             }
             row = new Row(account, clean(providerId), clean(source), host, partyOf(providerId, host), nowMillis);
@@ -139,13 +145,13 @@ public final class RequestLog {
     /** Starts over (the log screen's Clear). */
     public synchronized void clear(long nowMillis) {
         rows.clear();
-        dropped = 0;
+        notRecorded = 0;
         startMillis = nowMillis;
     }
 
-    /** How many new hosts didn't fit any more ({@link #MAX_ROWS}). */
-    public synchronized int dropped() {
-        return dropped;
+    /** How many new hosts didn't fit any more ({@link #MAX_ROWS}); nothing to do with blocking. */
+    public synchronized int notRecorded() {
+        return notRecorded;
     }
 
     /** Numbers for the log screen. */
@@ -153,26 +159,32 @@ public final class RequestLog {
         public final int accounts;
         public final int rows;
         public final long requests;
+        /** Requests the app answered itself (tracker blocking): they never reached the network. */
+        public final long blocked;
         public final long seconds;
-        public final int dropped;
+        /** Hosts that didn't fit the log ({@link #MAX_ROWS}). */
+        public final int notRecorded;
 
-        Summary(int accounts, int rows, long requests, long seconds, int dropped) {
+        Summary(int accounts, int rows, long requests, long blocked, long seconds, int notRecorded) {
             this.accounts = accounts;
             this.rows = rows;
             this.requests = requests;
+            this.blocked = blocked;
             this.seconds = seconds;
-            this.dropped = dropped;
+            this.notRecorded = notRecorded;
         }
     }
 
     public synchronized Summary summary(long nowMillis) {
         Set<String> accounts = new HashSet<>();
         long requests = 0;
+        long blocked = 0;
         for (Row row : rows.values()) {
             accounts.add(row.account);
             requests += row.requests;
+            blocked += row.blocked;
         }
-        return new Summary(accounts.size(), rows.size(), requests, seconds(nowMillis), dropped);
+        return new Summary(accounts.size(), rows.size(), requests, blocked, seconds(nowMillis), notRecorded);
     }
 
     /**
@@ -186,8 +198,10 @@ public final class RequestLog {
         iso.setTimeZone(TimeZone.getTimeZone("UTC"));
         StringBuilder out = new StringBuilder();
         out.append("# LLM Central request log v1 (debug build)\n");
+        Summary sum = summary(nowMillis);
         out.append("# ").append(clean(about)).append(" · started ").append(iso.format(new Date(startMillis)))
-                .append(" · ").append(seconds(nowMillis)).append(" s · dropped ").append(dropped).append('\n');
+                .append(" · ").append(sum.seconds).append(" s · ").append(sum.requests).append(" requests · blocked ")
+                .append(sum.blocked).append(" · hosts not recorded (log full) ").append(notRecorded).append('\n');
         out.append(COLUMNS).append('\n');
         List<Row> sorted = new ArrayList<>(rows.values());
         Collections.sort(sorted, (a, b) -> {
