@@ -71,6 +71,7 @@ import org.llmcentral.app.web.ReduceMotion;
 import org.llmcentral.app.web.SignInUserAgent;
 import org.llmcentral.app.web.ThirdPartyCookies;
 import org.llmcentral.app.web.TrackerBlocking;
+import org.llmcentral.app.web.WorkerBlocking;
 import org.llmcentral.app.web.Scripts;
 import org.llmcentral.app.web.TabLru;
 import org.llmcentral.app.web.TabManager;
@@ -380,10 +381,9 @@ public class MainActivity extends Activity {
 
         promptFiller = new PromptFiller(this);
         downloader = new Downloader(this, background);
-        if (BuildConfig.DEBUG) {
-            // Debug builds only: count duck.ai's service-worker requests for the tracker list (debug/RequestLogHooks).
-            RequestLogHooks.watchDefaultWorkers();
-        }
+        // "Block trackers" for the default container's workers (duck.ai's, and every account's on a WebView
+        // without profiles): their requests don't reach a tab's WebViewClient (web/WorkerBlocking).
+        WorkerBlocking.coverDefault(this);
         configureWebView(chatWebView, Providers.DUCK);
 
         accounts = AccountStore.load(prefs);

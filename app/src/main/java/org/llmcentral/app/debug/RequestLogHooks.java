@@ -3,43 +3,34 @@ package org.llmcentral.app.debug;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.os.Build;
-import android.webkit.ServiceWorkerClient;
-import android.webkit.ServiceWorkerController;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 
-import androidx.webkit.Profile;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
 import org.llmcentral.app.BuildConfig;
-import org.llmcentral.app.account.Account;
 import org.llmcentral.app.provider.ProviderSpec;
 import org.llmcentral.app.provider.Providers;
-
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * <b>Debug builds only:</b> the Android side of the request log ({@link RequestLog}). Every call to this class
  * sits behind {@code if (BuildConfig.DEBUG)}; in a release build that is {@code if (false)}, which the Java
  * compiler leaves out, so R8 removes this class and release builds never record anything.
  *
- * <p>Two places see a page's requests (plan {@code 2026-10-16-tracker-blocking.md} §4, L-4):</p>
+ * <p>Three places see a site's requests (plan {@code 2026-10-16-tracker-blocking.md} §4, L-4; since 2026-11-08 each
+ * of them also blocks trackers, and the log gets the real "blocked" answer):</p>
  * <ul>
  *   <li>a tab's {@code WebViewClient.shouldInterceptRequest} (MainActivity's logging client calls
- *       {@link #recordPage}), and</li>
- *   <li>each account container's service worker client: a "service worker" is a site's background script, and
- *       its requests don't pass through the tab's WebViewClient
+ *       {@link #recordPage});</li>
+ *   <li>a sign-in pop-up's own WebViewClient (web/PopupWindows calls {@link #recordPopup});</li>
+ *   <li>each container's service worker client (web/WorkerBlocking calls {@link #recordWorker}): a worker is a
+ *       site's background script, and its requests don't pass through the tab's WebViewClient
  *       (https://developer.android.com/reference/android/webkit/ServiceWorkerController).</li>
  * </ul>
- * Both run on WebView's background threads, so only thread-safe code ({@link RequestLog}) is called from them.
+ * All run on WebView's background threads, so only thread-safe code ({@link RequestLog}) is called from them.
  */
 public final class RequestLogHooks {
-
-    // Profiles whose service workers are already watched (main thread only).
-    private static final Set<String> watchedProfiles = new HashSet<>();
 
     private RequestLogHooks() {
     }
@@ -75,36 +66,29 @@ public final class RequestLogHooks {
         }
     }
 
-    /** duck.ai's default container: watch its service workers once per app process (main thread). */
-    public static void watchDefaultWorkers() {
-        if (watchedProfiles.add(Profile.DEFAULT_PROFILE_NAME)) {
-            watch(ServiceWorkerController.getInstance(), Providers.DUCK_ID, Providers.DUCK_ID);
+    /**
+     * A worker's request (any thread): web/WorkerBlocking's client, which answers it first. {@code blocked} = the
+     * app answered it instead of the network.
+     */
+    public static void recordWorker(String accountId, String providerId, WebResourceRequest request,
+                                    boolean blocked) {
+        try {
+            RequestLog.get().record(accountId, providerId, RequestLog.WORKER, String.valueOf(request.getUrl()),
+                    request.getMethod(), false, null, blocked, System.currentTimeMillis());
+        } catch (RuntimeException e) {
+            countFailure(e);
         }
     }
 
-    /** An account's own container (web/Profiles.attach, right after the WebView joined it; main thread). */
-    public static void watchProfileWorkers(WebView webView, Account account) {
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            Profile profile = WebViewCompat.getProfile(webView);
-            if (watchedProfiles.add(profile.getName())) {
-                watch(profile.getServiceWorkerController(), account.id, account.providerId);
-            }
+    /** A sign-in pop-up's request (any thread; web/PopupWindows). {@code pageHost} = the pop-up's page. */
+    public static void recordPopup(String accountId, String providerId, WebResourceRequest request, String pageHost,
+                                   boolean blocked) {
+        try {
+            RequestLog.get().record(accountId, providerId, RequestLog.POPUP, String.valueOf(request.getUrl()),
+                    request.getMethod(), request.isForMainFrame(), pageHost, blocked, System.currentTimeMillis());
+        } catch (RuntimeException e) {
+            countFailure(e);
         }
-    }
-
-    private static void watch(ServiceWorkerController controller, String accountId, String providerId) {
-        controller.setServiceWorkerClient(new ServiceWorkerClient() {
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
-                try {
-                    RequestLog.get().record(accountId, providerId, RequestLog.WORKER, String.valueOf(request.getUrl()),
-                            request.getMethod(), false, null, false, System.currentTimeMillis());
-                } catch (RuntimeException e) {
-                    countFailure(e);
-                }
-                return null; // only counted: the request goes to the network as usual
-            }
-        });
     }
 
     /**
