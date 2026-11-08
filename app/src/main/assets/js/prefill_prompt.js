@@ -14,9 +14,13 @@
 // sign-in pages use <input> fields for e-mail and password, and the prompt must never land there.
 
 (function(text) {
+  // Has a size AND is really shown. Sites built with react-textarea-autosize (Venice, Lumo; measured 2026-11-06) keep a
+  // hidden copy of the box at the end of the page to measure text height: it has a size and holds "x", but is
+  // visibility:hidden and aria-hidden. Counting it would pick it as "the last box" and answer "busy" for ever.
   function visible(el) {
     var r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
+    return r.width > 0 && r.height > 0 && el.getAttribute('aria-hidden') !== 'true'
+        && window.getComputedStyle(el).visibility !== 'hidden';
   }
   function textOf(el) {
     return el.tagName === 'TEXTAREA' ? el.value : (el.innerText || '');

@@ -118,6 +118,13 @@ android {
     }
 }
 
+// TrackerBlockerTest reads src/main/assets/trackers.txt from disk. Without this line Gradle doesn't know the file is an
+// input of the unit tests, so after editing only the list it reports the tests "UP-TO-DATE" and skips them (found
+// 2026-11-06). Test tasks only: nothing about the APK changes.
+tasks.withType(Test).configureEach {
+    inputs.file('src/main/assets/trackers.txt').withPropertyName('trackerList')
+}
+
 dependencies {
     // AndroidX WebKit: newer WebView features (profiles, message listeners, …) with version checks.
     implementation 'androidx.webkit:webkit:1.17.1'

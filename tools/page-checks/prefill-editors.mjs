@@ -5,6 +5,9 @@
 //    landed there and flattens it into one line. Text inserted during that tick is lost into it.
 //  - a ProseMirror-like editor (ChatGPT, Claude) that handles the paste itself: it must still get the paste.
 //  - a <textarea> (DeepSeek, Z.ai).
+//  - 2026-11-06 (Venice, Lumo): a <textarea> followed by react-textarea-autosize's hidden measuring twin (value "x",
+//    visibility:hidden, aria-hidden, last in <body>, measured on venice.ai and lumo.proton.me). The prompt must go into
+//    the real box; before the fix the script picked the twin (last box) and answered "busy" for ever.
 // Run: node prefill-editors.mjs (or npm run check). Exit code 0 = pass.
 import { launch, assetPath } from './common.mjs';
 import { readFileSync } from 'fs';
@@ -32,6 +35,10 @@ const PAGES = {
         for (const line of e.clipboardData.getData('text/plain').split('\\n')) { const p = document.createElement('p'); p.textContent = line; ed.append(p); } });
     </script>`,
   textarea: `<textarea id="prompt-textarea" style="height:60px"></textarea><script>window.pastes = 0;</script>`,
+  autosize: `<textarea placeholder="Ask anything" style="height:38px;width:360px"></textarea>
+    <textarea aria-hidden="true" tabindex="-1"
+      style="visibility:hidden;position:absolute;overflow:hidden;width:360px;height:16px;top:0;right:0;z-index:-1000">x</textarea>
+    <script>window.pastes = 0;</script>`,
 };
 
 const b = await launch();
@@ -50,19 +57,21 @@ for (const [name, html] of Object.entries(PAGES)) {
   await p.waitForTimeout(300);
   const out = await p.evaluate(() => {
     const box = document.querySelector('textarea, .ql-editor, .ProseMirror');
-    return { text: box.tagName === 'TEXTAREA' ? box.value : box.innerText, html: box.innerHTML, pastes: window.pastes };
+    const twin = document.querySelector('textarea[aria-hidden]');
+    return { text: box.tagName === 'TEXTAREA' ? box.value : box.innerText, html: box.innerHTML, pastes: window.pastes,
+      twin: twin ? twin.value : null };
   });
   const lines = out.text.split('\n').map(s => s.trim()).filter(Boolean);
   results[name] = { answers: answers.join(','), lines, pastes: out.pastes, errors,
     once: (out.text.match(/Hello/g) || []).length === 1,
     lineBreak: lines.length === 2 && lines[0] === 'Hello' && lines[1] === 'line 2 <b>x</b>',
-    noHtml: !/<b>/.test(out.html) };
+    noHtml: !/<b>/.test(out.html), twinUntouched: out.twin === null || out.twin === 'x' };
   await p.close();
 }
 await b.close();
 console.log(JSON.stringify(results, null, 1));
 const r = results;
-const ok = Object.values(r).every(x => x.once && x.lineBreak && x.noHtml && x.errors.length === 0)
+const ok = Object.values(r).every(x => x.once && x.lineBreak && x.noHtml && x.twinUntouched && x.errors.length === 0)
   && r.prosemirror.pastes === 1   // ChatGPT/Claude keep getting the paste
   && r.quill.pastes === 0;        // a Quill editor is never sent the paste
 console.log(ok ? 'PASS' : 'FAIL'); process.exit(ok ? 0 : 1);

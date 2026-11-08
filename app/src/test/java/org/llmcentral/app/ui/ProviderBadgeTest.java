@@ -8,7 +8,7 @@ import org.llmcentral.app.provider.Providers;
 
 /**
  * Every provider shows its logo in the top bar and the account menu ({@link ProviderBadge#logoFor}); letters are only a
- * fallback. Catches a new provider added without its {@code res/drawable/ic_logo_*.xml} line (summary.md §5.4).
+ * fallback. Catches a new provider added without its {@code res/drawable/ic_logo_*.xml} line (providers.md §2 step 4).
  */
 public class ProviderBadgeTest {
 

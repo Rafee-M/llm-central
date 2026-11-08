@@ -118,6 +118,14 @@ public class TrackerBlockerTest {
             {"www.googletagmanager.com", "/gtag/js", "id=G-X"},
             {"stats.g.doubleclick.net", "/g/collect", "v=2"},
             {"www.google-analytics.com", "/g/collect", "v=2"},
+            // Venice and Brave Search (2026-11-06, measured with tools/provider-probe; all in EasyPrivacy)
+            {"t.venice.ai", "/flags/", "v=2"},
+            {"t.venice.ai", "/array/phc_x/config.js", null},
+            {"static.cloudflareinsights.com", "/beacon.min.js/x", null},
+            {"alb.reddit.com", "/rp.gif", "ts=1"},
+            {"pixel-config.reddit.com", "/pixels/a2_x", null},
+            {"search.brave.com", "/api/feedback", null},
+            {"chatgpt.com", "/unauth-mweb/events/business", null},
     };
 
     /** What the sites need (sign-in, captcha, bot checks, pages, API, CDNs), from the same phone log. */
@@ -134,6 +142,28 @@ public class TrackerBlockerTest {
             {"www.google.com", "/js/bg/x.js", null},
             {"lh3.googleusercontent.com", "/a/default-user", null},
             {"play.google.com", "/store/apps/details", "id=com.google.android.apps.bard"}, // only /log is telemetry
+            // Venice (2026-11-06, measured on venice.ai/chat/classic): pages, API, Clerk sign-in and its bot check,
+            // the Discord and Coinbase sign-ins
+            {"venice.ai", "/chat/classic", null},
+            {"venice.ai", "/_next/static/chunks/x.js", null},
+            {"outerface.venice.ai", "/api/inference/x", null},
+            {"clerk.venice.ai", "/v1/client", null},
+            {"cdn.protect.clerk.com", "/ins_x/c", null},
+            {"1-x-l.client.protect.clerk.com", "/ins_x/loader.js", null},
+            {"discord.com", "/api/oauth2/authorize", null},
+            {"www.coinbase.com", "/oauth/authorize", null},
+            {"login.coinbase.com", "/oauth2/auth", null},
+            // Lumo (2026-11-06, measured on lumo.proton.me): pages, API, Proton sign-in and its challenge frames
+            {"lumo.proton.me", "/guest", null},
+            {"lumo.proton.me", "/api/ai/v1/chat", null},
+            {"lumo-api.proton.me", "/", null},
+            {"account.proton.me", "/lumo", null},
+            {"account-api.proton.me", "/challenge/v4/html", "Type=0"},
+            // Brave Search (2026-11-06, measured on search.brave.com/ask): the page, the answer API, its file CDN
+            {"search.brave.com", "/ask", null},
+            {"search.brave.com", "/api/tap/v1/has_current_state", null},
+            {"search.brave.com", "/search", "q=x"},
+            {"cdn.search.brave.com", "/serp/v3/_app/immutable/chunks/x.js", null},
             // Shared sign-in pages (provider/SignInHosts, 2026-10-29)
             {"accounts.google.com", "/o/oauth2/v2/auth", null},
             {"appleid.apple.com", "/auth/authorize", null},

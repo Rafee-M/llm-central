@@ -40,7 +40,8 @@ await p.waitForTimeout(300);
 await p.click('#manageRow');
 await p.waitForTimeout(300);
 const rows = () => p.evaluate(() => [...document.querySelectorAll('#accountGroups .row.clickable')].map(r => {
-  const btns = [...r.querySelectorAll(':scope > .icon-btn, :scope > .row-actions > .icon-btn')];
+  // (duck.ai's row also carries its provider's drag handle since 2026-11-06: settings-reorder.mjs checks that one)
+  const btns = [...r.querySelectorAll(':scope > .icon-btn, :scope > .row-actions > .icon-btn')].filter(b => !b.classList.contains('drag-handle'));
   const eye = r.querySelector('.eye-btn');
   return {
     title: r.querySelector('.title').textContent,

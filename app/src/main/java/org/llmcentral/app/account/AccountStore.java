@@ -91,6 +91,7 @@ public final class AccountStore {
                     // Skip anything we can't use: no id, duplicate id, unknown provider, second duck.ai.
                     if (id.isEmpty() || provider == null || !seenIds.add(id)
                             || (provider.isDuck() && store.findLocked(Providers.DUCK_ID) != null)
+                            || (!provider.multiAccount && store.hasProviderLocked(provider.id))
                             || (!provider.isDuck() && id.equals(Providers.DUCK_ID))) {
                         continue;
                     }
@@ -173,6 +174,20 @@ public final class AccountStore {
         return findLocked(Providers.DUCK_ID);
     }
 
+    /**
+     * May the user add an account of {@code provider} now? Never for duck.ai (it always exists). A provider's first
+     * account always. A further one only if the provider allows several ({@link ProviderSpec#multiAccount}) and
+     * WebView supports profiles: without profiles two accounts of one site would share the same cookies.
+     *
+     * @param profilesSupported web/Profiles.isSupported() (passed in so this stays plain Java)
+     */
+    public synchronized boolean canAdd(ProviderSpec provider, boolean profilesSupported) {
+        if (provider == null || provider.isDuck()) {
+            return false;
+        }
+        return !hasProviderLocked(provider.id) || (provider.multiAccount && profilesSupported);
+    }
+
     // ---------------------------------------------------------------- changing
 
     /**
@@ -180,12 +195,14 @@ public final class AccountStore {
      *
      * @param name  the user's name for it; empty → "ChatGPT", "ChatGPT 2", … (first free one)
      * @param newId a new unique id (use {@link #newId}); tests pass fixed ids
-     * @return the new account, or {@code null} for duck.ai (only one allowed) or an unknown provider
+     * @return the new account, or {@code null} for duck.ai (only one allowed), a second account of a one-account
+     *         provider ({@link ProviderSpec#multiAccount}) or an unknown provider. Doesn't check WebView profile
+     *         support: the caller asks {@link #canAdd} first.
      */
     public synchronized Account add(String providerId, String name, String newId) {
         ProviderSpec provider = Providers.find(providerId);
         if (provider == null || provider.isDuck() || newId == null || newId.isEmpty()
-                || findLocked(newId) != null) {
+                || findLocked(newId) != null || (!provider.multiAccount && hasProviderLocked(provider.id))) {
             return null;
         }
         String clean = cleanName(name);
@@ -353,6 +370,15 @@ public final class AccountStore {
             }
         }
         return count;
+    }
+
+    private boolean hasProviderLocked(String providerId) {
+        for (Account a : accounts) {
+            if (a.providerId.equals(providerId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Account findLocked(String id) {

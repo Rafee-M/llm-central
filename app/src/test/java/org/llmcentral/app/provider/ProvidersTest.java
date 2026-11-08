@@ -2,6 +2,7 @@ package org.llmcentral.app.provider;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -130,5 +131,67 @@ public class ProvidersTest {
         assertSame(Providers.CLAUDE, Providers.byId("claude"));
         assertSame(Providers.DUCK, Providers.byId("does-not-exist"));
         assertSame(Providers.DUCK, Providers.byId(null));
+    }
+
+    @Test
+    public void onlyDuckAndBraveHaveOneAccount() {
+        // duck.ai needs no login (one account, R-PROV-4); every other provider may have several, unless listed here.
+        java.util.Set<String> single = new java.util.HashSet<>(java.util.Arrays.asList("duck", "brave"));
+        for (ProviderSpec p : Providers.ALL) {
+            assertEquals(p.id, !single.contains(p.id), p.multiAccount);
+        }
+    }
+
+    /** Venice (2026-11-06): its site, plus the Discord and Coinbase sign-ins its Clerk page offers (traced in Chromium). */
+    @Test
+    public void veniceOwnsItsSiteAndItsSignIns() throws Exception {
+        assertSame(Providers.VENICE, Providers.byId("venice"));
+        assertTrue(Providers.ALL.contains(Providers.VENICE));
+        URI home = new URI(Providers.VENICE.homeUrl);
+        assertEquals("venice.ai", home.getHost());
+        assertEquals("/chat/classic", home.getPath());
+        for (String host : new String[]{"venice.ai", "clerk.venice.ai", "outerface.venice.ai", "discord.com",
+                "www.coinbase.com", "login.coinbase.com"}) {
+            assertTrue(host, Providers.VENICE.ownsHost(host));
+        }
+        for (String host : new String[]{"evilvenice.ai", "venice.ai.example", "discordapp.com", "coinbase.com",
+                "help.coinbase.com", "clerk.com", "walletconnect.com"}) {
+            assertFalse(host, Providers.VENICE.ownsHost(host));
+        }
+        assertTrue(Providers.VENICE.loadsInApp("accounts.google.com"));
+        assertTrue(Providers.VENICE.loadsInApp("appleid.apple.com"));
+        assertTrue(Providers.VENICE.multiAccount);
+    }
+
+    /** Lumo (2026-11-06): only Lumo and Proton's sign-in page; Proton Mail, Drive and proton.me open in the browser. */
+    @Test
+    public void lumoOwnsOnlyLumoAndProtonSignIn() throws Exception {
+        assertSame(Providers.LUMO, Providers.byId("lumo"));
+        assertTrue(Providers.ALL.contains(Providers.LUMO));
+        assertEquals("lumo.proton.me", new URI(Providers.LUMO.homeUrl).getHost());
+        assertTrue(Providers.LUMO.ownsHost("lumo.proton.me"));
+        assertTrue(Providers.LUMO.ownsHost("account.proton.me"));
+        for (String host : new String[]{"proton.me", "mail.proton.me", "drive.proton.me", "calendar.proton.me",
+                "account-api.proton.me", "evillumo.proton.me.example"}) {
+            assertFalse(host, Providers.LUMO.ownsHost(host));
+        }
+        assertTrue(Providers.LUMO.multiAccount);
+    }
+
+    /** Brave Search (2026-11-06): only search.brave.com; brave.com, its account pages and the results' links open outside. */
+    @Test
+    public void braveOwnsOnlySearchAndHasOneAccount() throws Exception {
+        assertSame(Providers.BRAVE, Providers.byId("brave"));
+        assertTrue(Providers.ALL.contains(Providers.BRAVE));
+        URI home = new URI(Providers.BRAVE.homeUrl);
+        assertEquals("search.brave.com", home.getHost());
+        assertEquals("/ask", home.getPath());
+        assertTrue(Providers.BRAVE.ownsHost("search.brave.com"));
+        for (String host : new String[]{"brave.com", "account.brave.com", "cdn.search.brave.com.example",
+                "talk.brave.com", "evilsearch.brave.com"}) {
+            assertFalse(host, Providers.BRAVE.ownsHost(host));
+        }
+        assertFalse(Providers.BRAVE.multiAccount);
+        assertNull("?q= would run the search at once, so no prompt address", Providers.BRAVE.promptUrl);
     }
 }

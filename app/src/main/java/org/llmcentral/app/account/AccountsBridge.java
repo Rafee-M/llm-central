@@ -6,6 +6,7 @@ import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.llmcentral.app.provider.ProviderOrder;
 import org.llmcentral.app.provider.ProviderSpec;
 import org.llmcentral.app.provider.Providers;
 import org.llmcentral.app.theme.Scheme;
@@ -68,7 +69,7 @@ public final class AccountsBridge {
     /**
      * @return {@code {"multiAccount":true, "current":"chatgpt",
      *         "defaults":{"assistant":"duck","share":"duck","launch":""}, "order":["duck",…],
-     *         "providers":[{"id","name","badge","color","canAdd","accounts":[{"id","name","visible"}]}]}}
+     *         "providers":[{"id","name","badge","color","canAdd","single","accounts":[{"id","name","visible"}]}]}}
      *         Default accounts that no longer exist are reported as duck.ai ("launch": as "").
      */
     @JavascriptInterface
@@ -84,8 +85,9 @@ public final class AccountsBridge {
         if (provider == null || provider.isDuck()) {
             return json("This provider can't have more accounts.");
         }
-        if (!canAdd(store, provider)) {
-            return json("Several accounts need a newer \"Android System WebView\". Update it from the Play Store.");
+        if (!store.canAdd(provider, Profiles.isSupported())) {
+            return json(!provider.multiAccount ? provider.displayName + " has one account."
+                    : "Several accounts need a newer \"Android System WebView\". Update it from the Play Store.");
         }
         Account added = store.add(provider.id, name, AccountStore.newId(provider.id));
         if (added == null) {
@@ -127,6 +129,21 @@ public final class AccountsBridge {
             return json("The accounts changed. Please try again.");
         }
         saveAndRefresh(store);
+        return json(null);
+    }
+
+    /**
+     * Manage accounts → a provider dragged to a new place (owner, 2026-11-06). Only the order providers are listed in
+     * there (and in the intro); accounts and the account menu are not affected. Refused unless it names every
+     * provider exactly once.
+     */
+    @JavascriptInterface
+    public String reorderProviders(String idsJson) {
+        List<String> ids = ProviderOrder.parse(idsJson);
+        if (ids == null) {
+            return json("Couldn't save the order.");
+        }
+        host.prefs().edit().putString(ProviderOrder.PREF, ProviderOrder.toJson(ids)).apply();
         return json(null);
     }
 
@@ -224,11 +241,6 @@ public final class AccountsBridge {
         host.runOnUiThread(host::onAccountsChanged);
     }
 
-    /** One account per provider without profiles (they would share the same cookies). */
-    private static boolean canAdd(AccountStore store, ProviderSpec provider) {
-        return !provider.isDuck() && (Profiles.isSupported() || store.ofProvider(provider.id).isEmpty());
-    }
-
     /** The saved launch choice, or "" (last used) if it names an account that was removed. */
     private static String launchChoice(AccountStore store, String saved) {
         String valid = DefaultAccounts.validChoice(store, saved, true);
@@ -256,7 +268,8 @@ public final class AccountsBridge {
             }
             root.put("order", order);
             JSONArray providers = new JSONArray();
-            for (ProviderSpec provider : Providers.ALL) {
+            // In the user's provider order (Manage accounts drag handles, intro; provider/ProviderOrder).
+            for (ProviderSpec provider : ProviderOrder.ordered(prefs.getString(ProviderOrder.PREF, null))) {
                 JSONArray list = new JSONArray();
                 for (Account a : store.ofProvider(provider.id)) {
                     list.put(new JSONObject().put("id", a.id).put("name", a.name).put("visible", a.visible));
@@ -266,7 +279,8 @@ public final class AccountsBridge {
                         .put("name", provider.displayName)
                         .put("badge", provider.badgeText)
                         .put("color", Scheme.hex(provider.badgeColor))
-                        .put("canAdd", canAdd(store, provider))
+                        .put("canAdd", store.canAdd(provider, Profiles.isSupported()))
+                        .put("single", !provider.multiAccount)
                         .put("accounts", list));
             }
             root.put("providers", providers);

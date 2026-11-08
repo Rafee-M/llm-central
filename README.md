@@ -18,7 +18,7 @@
   </p>
 
   <p>
-    duck.ai, ChatGPT, Claude, DeepSeek, Z.ai and Gemini side by side, with as many separate accounts as you like,<br>
+    duck.ai, ChatGPT, Claude, DeepSeek, Z.ai, Gemini, Venice, Lumo and Brave Search side by side, with as many separate accounts as you like,<br>
     switched from one tap in the top bar, in an app smaller than most photos.
   </p>
 
@@ -57,9 +57,10 @@ trackers. No analytics, no ads, no Google Play Services, and the whole APK is ab
 ## Features
 
 ### All your AI chats, one tap apart
-- **Six providers** in one app: duck.ai, ChatGPT, Claude, DeepSeek, Z.ai and Gemini.
-- **Several accounts per provider**, each in its own container with separate logins, cookies and site data.
+- **Nine providers** in one app: duck.ai, ChatGPT, Claude, DeepSeek, Z.ai, Gemini, Venice, Lumo and Brave Search.
+- **Several accounts per provider** (one for duck.ai and Brave Search, which need no login), each in its own container with separate logins, cookies and site data.
 - **Instant switching**: recently used accounts stay loaded (you choose how many); unload any of them from the menu.
+- **Start with the ones you use**: a short intro on first start lets you pick providers and their order.
 
 ### Private by default
 - **Trackers blocked**: the chat sites' known analytics and telemetry requests are stopped on your phone. Sign-in,
@@ -69,6 +70,8 @@ trackers. No analytics, no ads, no Google Play Services, and the whole APK is ab
 
 ### Made for Android
 - **Material You**: light, dark or pure black, eight colour palettes, or your wallpaper's colours (Android 12+).
+- **Easy on the battery**: tabs you don't use are paused or unloaded, and chat sites are asked to skip decorative
+  animations (*Reduce animations*, on by default).
 - **Your assistant**: open a chat with the assistant gesture, share text or files to it, or select text anywhere and
   choose *Ask AI*. You decide which account each one opens.
 - **Downloads and uploads that just work**, including files the chat creates and files shared from other apps.
@@ -112,7 +115,8 @@ git clone <this repository's address> && cd <its folder>
 LLM Central is a fork of [duckAssist](https://github.com/diekaiju/duckAssist) by diekaiju, itself a fork of
 [gptAssist](https://github.com/woheller69/gptAssist) by woheller69, and uses parts of
 [GMaps WV](https://gitlab.com/divested-mobile/maps). Provider logos come from [Lobe Icons](https://github.com/lobehub/lobe-icons)
-(MIT) and [Simple Icons](https://simpleicons.org) (CC0); they are trademarks of their owners. The README badges follow
+(MIT), [Simple Icons](https://simpleicons.org) (CC0) and, for Lumo, Proton's [WebClients](https://github.com/ProtonMail/WebClients)
+(GPL-3.0); they are trademarks of their owners. The README badges follow
 the design of [Flow](https://github.com/Flow-Tube/Flow)'s. Details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License

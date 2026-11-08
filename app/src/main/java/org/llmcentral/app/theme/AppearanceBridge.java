@@ -1,12 +1,14 @@
 package org.llmcentral.app.theme;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.llmcentral.app.ui.BarPosition;
+import org.llmcentral.app.web.ReduceMotion;
 
 /**
  * What the Settings page's "Appearance" section can ask the app to do (PROJECT.md §4.3–4.4):
@@ -39,7 +41,7 @@ public final class AppearanceBridge {
 
     /**
      * @return {@code {"mode":"system","materialYou":true,"materialYouAvailable":true,"palette":"duck",
-     *         "barAtBottom":false,"reverseAccounts":true,"css":":root{…}","dynamic":["#…","#…","#…"] or null,
+     *         "barAtBottom":false,"reverseAccounts":true,"reduceMotion":true,"css":":root{…}","dynamic":["#…","#…","#…"] or null,
      *         "palettes":[{"id","name","colors":["#primary","#secondaryContainer","#tertiaryContainer"]}]}}
      */
     @JavascriptInterface
@@ -53,6 +55,7 @@ public final class AppearanceBridge {
             root.put("palette", ThemeManager.paletteId(context));
             root.put("barAtBottom", BarPosition.isBottom(context));
             root.put("reverseAccounts", BarPosition.reversesAccounts(context));
+            root.put("reduceMotion", ReduceMotion.isOn(prefs()));
             root.put("css", ThemeManager.scheme(context).toCss());
             Scheme dynamic = ThemeManager.materialYouPreview(context);
             root.put("dynamic", dynamic == null ? JSONObject.NULL : swatch(dynamic));
@@ -106,6 +109,17 @@ public final class AppearanceBridge {
     public String setReverseAccounts(boolean reverse) {
         BarPosition.setReversesAccounts(context, reverse);
         return changed();
+    }
+
+    /** Appearance → "Reduce animations" (web/ReduceMotion); the tabs follow in MainActivity.applyTheme. */
+    @JavascriptInterface
+    public String setReduceMotion(boolean on) {
+        ReduceMotion.setOn(prefs(), on);
+        return changed();
+    }
+
+    private SharedPreferences prefs() {
+        return context.getSharedPreferences("duck_assist_prefs", Context.MODE_PRIVATE);
     }
 
     private String changed() {

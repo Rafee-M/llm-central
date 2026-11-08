@@ -25,7 +25,7 @@ public class AccountStoreTest {
     @Test
     public void firstStartHasOneVisibleAccountPerProviderWithProviderIds() {
         AccountStore store = AccountStore.fromJson(null);
-        assertEquals("duck,chatgpt,claude,deepseek,zai,gemini", ids(store.all()));
+        assertEquals("duck,chatgpt,claude,deepseek,zai,gemini,venice,lumo,brave", ids(store.all()));
         assertEquals(org.llmcentral.app.provider.Providers.ALL.size(), store.visible().size()); // one per provider
         assertEquals("ChatGPT", store.find("chatgpt").name);
         // duck.ai stays in WebView's default profile (keeps existing chats); others get their own.
@@ -50,10 +50,10 @@ public class AccountStoreTest {
         // The list order is the switcher menu's order; a new account is added at its end (owner, 2026-10-15).
         AccountStore store = AccountStore.fromJson(null);
         store.add("chatgpt", "Work", "chatgpt-2");
-        assertEquals("duck,chatgpt,claude,deepseek,zai,gemini,chatgpt-2", ids(store.all()));
+        assertEquals("duck,chatgpt,claude,deepseek,zai,gemini,venice,lumo,brave,chatgpt-2", ids(store.all()));
         store.remove("claude");
         store.add("claude", "", "claude-2");
-        assertEquals("duck,chatgpt,deepseek,zai,gemini,chatgpt-2,claude-2", ids(store.all()));
+        assertEquals("duck,chatgpt,deepseek,zai,gemini,venice,lumo,brave,chatgpt-2,claude-2", ids(store.all()));
     }
 
     @Test
@@ -61,18 +61,18 @@ public class AccountStoreTest {
         AccountStore store = AccountStore.fromJson(null);
         assertTrue(store.setVisible("chatgpt", false));
         assertTrue(store.setVisible("chatgpt", true));
-        assertEquals("duck,claude,deepseek,zai,gemini,chatgpt", ids(store.visible()));
+        assertEquals("duck,claude,deepseek,zai,gemini,venice,lumo,brave,chatgpt", ids(store.visible()));
         // Switching on an account that is already shown changes nothing.
         assertTrue(store.setVisible("claude", true));
-        assertEquals("duck,claude,deepseek,zai,gemini,chatgpt", ids(store.visible()));
+        assertEquals("duck,claude,deepseek,zai,gemini,venice,lumo,brave,chatgpt", ids(store.visible()));
     }
 
     @Test
     public void hidingKeepsTheOthersInPlace() {
         AccountStore store = AccountStore.fromJson(null);
         assertTrue(store.setVisible("claude", false));
-        assertEquals("duck,chatgpt,claude,deepseek,zai,gemini", ids(store.all()));
-        assertEquals("duck,chatgpt,deepseek,zai,gemini", ids(store.visible()));
+        assertEquals("duck,chatgpt,claude,deepseek,zai,gemini,venice,lumo,brave", ids(store.all()));
+        assertEquals("duck,chatgpt,deepseek,zai,gemini,venice,lumo,brave", ids(store.visible()));
     }
 
     @Test
@@ -146,7 +146,7 @@ public class AccountStoreTest {
         assertEquals("duck,c1", ids(store.all()));
         assertEquals("Claude", store.find("c1").name);
         assertEquals("duck", ids(store.visible()));
-        assertEquals("duck,chatgpt,claude,deepseek,zai,gemini", ids(AccountStore.fromJson("not json").all()));
+        assertEquals("duck,chatgpt,claude,deepseek,zai,gemini,venice,lumo,brave", ids(AccountStore.fromJson("not json").all()));
     }
 
     @Test
@@ -162,11 +162,11 @@ public class AccountStoreTest {
         AccountStore store = AccountStore.fromJson(null);
         store.add("chatgpt", "Work", "chatgpt-2");
         store.setVisible("deepseek", false);
-        // Visible: duck,chatgpt,claude,zai,gemini,chatgpt-2 → any order, also across providers.
-        assertTrue(store.reorder(java.util.Arrays.asList("chatgpt-2", "claude", "duck", "zai", "gemini", "chatgpt")));
-        assertEquals("chatgpt-2,claude,duck,zai,gemini,chatgpt", ids(store.visible()));
-        // The hidden account keeps its place in the full list (slot 4 of 7).
-        assertEquals("chatgpt-2,claude,duck,deepseek,zai,gemini,chatgpt", ids(store.all()));
+        // Visible: duck,chatgpt,claude,zai,gemini,venice,lumo,brave,chatgpt-2 → any order, also across providers.
+        assertTrue(store.reorder(java.util.Arrays.asList("chatgpt-2", "claude", "duck", "zai", "gemini", "venice", "lumo", "brave", "chatgpt")));
+        assertEquals("chatgpt-2,claude,duck,zai,gemini,venice,lumo,brave,chatgpt", ids(store.visible()));
+        // The hidden account keeps its place in the full list (slot 4).
+        assertEquals("chatgpt-2,claude,duck,deepseek,zai,gemini,venice,lumo,brave,chatgpt", ids(store.all()));
         // Saved: the new order survives a save and load.
         assertEquals(ids(store.all()), ids(AccountStore.fromJson(store.toJson()).all()));
     }
@@ -185,5 +185,48 @@ public class AccountStoreTest {
         assertFalse("null list", store.reorder(null));
         assertFalse("null id", store.reorder(java.util.Arrays.asList("duck", "chatgpt", "claude", null)));
         assertEquals("nothing changed", before, ids(store.all()));
+    }
+
+    // ---------------------------------------------------------------- one-account providers (2026-11-06)
+
+    /** A provider spec with the same id as a real provider but a chosen account rule (canAdd only reads id + flag). */
+    private static org.llmcentral.app.provider.ProviderSpec spec(String id, boolean multiAccount) {
+        return new org.llmcentral.app.provider.ProviderSpec(id, id, "https://" + id + ".example/",
+                new String[]{id + ".example"}, "X", 0xFF000000, null, multiAccount);
+    }
+
+    @Test
+    public void canAddFollowsTheOneAccountRule() {
+        AccountStore store = AccountStore.fromJson(null); // has one "chatgpt" account, no "nobody" account
+        // Several accounts: allowed with WebView profiles; without them only while the provider has none.
+        assertTrue(store.canAdd(spec("chatgpt", true), true));
+        assertFalse(store.canAdd(spec("chatgpt", true), false));
+        assertTrue(store.canAdd(spec("nobody", true), false));
+        // One account only: never a second one, even with profiles; the first one is always allowed.
+        assertFalse(store.canAdd(spec("chatgpt", false), true));
+        assertTrue(store.canAdd(spec("nobody", false), true));
+        assertTrue(store.canAdd(spec("nobody", false), false));
+        // duck.ai: never (it always exists and can't be removed).
+        assertFalse(store.canAdd(Providers.DUCK, true));
+        assertFalse(store.canAdd(null, true));
+    }
+
+    @Test
+    public void braveNeverGetsASecondAccount() {
+        AccountStore store = AccountStore.fromJson(null);
+        assertFalse(store.canAdd(Providers.BRAVE, true));
+        assertNull("add refuses a second one too", store.add("brave", "Second", "brave-2"));
+        assertEquals(1, store.ofProvider("brave").size());
+        // Removed → it may be added again (once).
+        assertNotNull(store.remove("brave"));
+        assertTrue(store.canAdd(Providers.BRAVE, true));
+        assertNotNull(store.add("brave", "", "brave-3"));
+        assertNull(store.add("brave", "", "brave-4"));
+        // A saved list with two (edited by hand, or from a future version) loads only the first.
+        AccountStore loaded = AccountStore.fromJson("{\"accounts\":["
+                + "{\"id\":\"duck\",\"provider\":\"duck\",\"name\":\"duck.ai\",\"visible\":true},"
+                + "{\"id\":\"brave\",\"provider\":\"brave\",\"name\":\"A\",\"visible\":true},"
+                + "{\"id\":\"brave-2\",\"provider\":\"brave\",\"name\":\"B\",\"visible\":true}]}");
+        assertEquals("duck,brave", ids(loaded.all()));
     }
 }

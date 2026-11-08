@@ -1,7 +1,7 @@
 // Settings page (settings.html), 2026-10-29 (Gemini added): every provider's badge in Settings → Accounts → Manage
 // accounts shows its logo (an <svg>), never the fallback letters, and the page has no script errors (a missing comma in
 // LOGOS once broke the whole page). The provider list comes from the app's own Providers.java, so a new provider
-// without a LOGOS entry fails here. Run: node settings-provider-logos.mjs (or npm run check). Exit code 0 = pass.
+// without an entry in assets/lib/provider_logos.js (PATHS; until 2026-11-06 settings.html's LOGOS) fails here. Run: node settings-provider-logos.mjs (or npm run check). Exit code 0 = pass.
 // Optional: SCREENSHOT=/path.png saves the Manage accounts screen.
 import { launch, pageUrl } from './common.mjs';
 import { readFileSync } from 'fs';

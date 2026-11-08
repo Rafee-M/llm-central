@@ -24,7 +24,7 @@ public final class Providers {
     public static final ProviderSpec DUCK = new ProviderSpec(
             DUCK_ID, "duck.ai", "https://duck.ai/",
             new String[]{"duck.ai", "duckduckgo.com"},
-            "D", 0xFFDE5833);
+            "D", 0xFFDE5833, null, false); // one account (no login)
 
     public static final ProviderSpec CHATGPT = new ProviderSpec(
             "chatgpt", "ChatGPT", "https://chatgpt.com/",
@@ -59,9 +59,35 @@ public final class Providers {
             new String[]{"gemini.google.com"},
             "Ge", 0xFF3186FF);
 
+    // Venice (2026-11-06, owner): the "classic" chat page. Sign-in is Clerk on venice.ai (clerk.venice.ai) with Apple and
+    // Google (shared, SignInHosts), Discord and Coinbase (their OAuth pages, traced in Chromium: discord.com/oauth2,
+    // www.coinbase.com/oauth → login.coinbase.com). Owning discord.com/coinbase also means their links from a Venice
+    // chat open in its tab (like github.com for Z.ai). Orange = the fill of Lobe Icons' venice-color.svg.
+    public static final ProviderSpec VENICE = new ProviderSpec(
+            "venice", "Venice", "https://venice.ai/chat/classic",
+            new String[]{"venice.ai", "discord.com", "www.coinbase.com", "login.coinbase.com"},
+            "V", 0xFFE05A2D);
+
+    // Proton's Lumo (2026-11-06, owner). Only Lumo and Proton's sign-in page (account.proton.me/lumo) are its own: never
+    // proton.me itself, so Proton Mail, Drive, Calendar and proton.me's pages open in the browser. Works signed out
+    // (lumo.proton.me/guest). Purple = the body colour of Lumo's favicon.
+    public static final ProviderSpec LUMO = new ProviderSpec(
+            "lumo", "Lumo", "https://lumo.proton.me/",
+            new String[]{"lumo.proton.me", "account.proton.me"},
+            "L", 0xFF6D4AFF);
+
+    // Brave Search's "Ask" (2026-11-06, owner): ONE account only (multiAccount false: Settings shows no ➕; AccountStore
+    // refuses a second). Needs no sign-in. Only search.brave.com is its own: brave.com and the links in answers open in
+    // the browser. No prompt address: /ask?q= runs the question at once, so shared text is typed in (web/PromptFiller).
+    // Orange = the middle stop of Lobe Icons' brave-color.svg gradient.
+    public static final ProviderSpec BRAVE = new ProviderSpec(
+            "brave", "Brave Search", "https://search.brave.com/ask",
+            new String[]{"search.brave.com"},
+            "B", 0xFFFF4000, null, false);
+
     /** All providers, in switcher order. Unmodifiable. */
     public static final List<ProviderSpec> ALL =
-            Collections.unmodifiableList(Arrays.asList(DUCK, CHATGPT, CLAUDE, DEEPSEEK, ZAI, GEMINI));
+            Collections.unmodifiableList(Arrays.asList(DUCK, CHATGPT, CLAUDE, DEEPSEEK, ZAI, GEMINI, VENICE, LUMO, BRAVE));
 
     private Providers() {
         // Only static members.
