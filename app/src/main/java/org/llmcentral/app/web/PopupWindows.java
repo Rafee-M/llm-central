@@ -23,6 +23,7 @@ import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -32,8 +33,10 @@ import android.widget.TextView;
 
 import androidx.annotation.RequiresApi;
 
+import org.llmcentral.app.BuildConfig;
 import org.llmcentral.app.R;
 import org.llmcentral.app.account.Account;
+import org.llmcentral.app.debug.RequestLogHooks;
 import org.llmcentral.app.provider.ProviderSpec;
 import org.llmcentral.app.theme.Scheme;
 import org.llmcentral.app.theme.ThemeManager;
@@ -71,6 +74,9 @@ import org.llmcentral.app.ui.ProviderBadge;
  * MainActivity.startDownload}), and the sheet closes again if it never showed a web page: a download never "commits"
  * a page, so {@code onPageCommitVisible} never comes for it (Chromium {@code AwWebContentsObserver}). A short flash of
  * the sheet before it closes is expected. A sign-in page the user is looking at stays open.</p>
+ *
+ * <p><b>Trackers</b> (2026-11-08): the pop-up's client filters its requests exactly like a tab (Settings → "Block
+ * trackers", web/TrackerBlocking), so the telemetry on sign-in pages (Google, GitHub, …) is blocked there too.</p>
  *
  * <p>[unverified] Whether each provider's sign-in pop-up works inside WebView must be tried on a
  * phone; the androidx.webkit docs say nothing about pop-ups and profiles.</p>
@@ -159,7 +165,7 @@ public final class PopupWindows {
             return false; // the page's window.open() gets null, as with a pop-up blocker
         }
         configure(popup, opener);
-        PopupSheet sheet = new PopupSheet(context, popup, provider, isUserGesture);
+        PopupSheet sheet = new PopupSheet(context, popup, provider, account, isUserGesture);
         popup.setWebViewClient(sheet.client);
         popup.setWebChromeClient(sheet.chrome);
         popup.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
@@ -195,23 +201,47 @@ public final class PopupWindows {
     /** One pop-up: its WebView, the sheet it's shown in, and its clients. */
     private static final class PopupSheet {
         private final Context context;
+        private final Context appContext; // for TrackerBlocking on WebView's background threads
         private final WebView popup;
         private final ProviderSpec provider;
+        private final Account account;
         private final boolean isUserGesture;
+        // Host of the page shown (debug request log only); read on WebView's background threads.
+        private volatile String pageHost;
         private Dialog dialog;       // created when the first page turns out to be the provider's
         private TextView title;
         private boolean decided;     // first page seen?
         private boolean pageShown;   // a web page was committed and drawn (a download never is)
         private boolean closed;
 
-        PopupSheet(Context context, WebView popup, ProviderSpec provider, boolean isUserGesture) {
+        PopupSheet(Context context, WebView popup, ProviderSpec provider, Account account, boolean isUserGesture) {
             this.context = context;
+            this.appContext = context.getApplicationContext();
             this.popup = popup;
             this.provider = provider;
+            this.account = account;
             this.isUserGesture = isUserGesture;
         }
 
         final WebViewClient client = new WebViewClient() {
+            /**
+             * Every request of the pop-up's page (a WebView background thread): the same "Block trackers" list and
+             * switch as the tabs (web/TrackerBlocking; 2026-11-08, owner: sign-in pages carry telemetry too, e.g.
+             * Google's play.google.com/log). The list never contains sign-in, captcha or bot-check hosts, and page
+             * loads are never blocked.
+             */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                WebResourceResponse answer = TrackerBlocking.answer(appContext, request);
+                if (BuildConfig.DEBUG) {
+                    if (request.isForMainFrame()) {
+                        pageHost = request.getUrl().getHost();
+                    }
+                    RequestLogHooks.recordPopup(account.id, provider.id, request, pageHost, answer != null);
+                }
+                return answer;
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!allow(request.getUrl())) {
