@@ -204,6 +204,8 @@
         .dialog h2 { font-size: 24px; font-weight: 400; margin-bottom: 16px; }
         .dialog p { font-size: 14px; color: var(--md-on-surface-variant); margin-bottom: 16px; }
         .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+        .dialog ul { margin: 0 0 8px; padding-inline-start: 20px; font-size: 14px; color: var(--md-on-surface-variant); }
+        .dialog li { margin-bottom: 8px; overflow-wrap: anywhere; }
         .sheet {
             width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto;
             background: var(--md-surface-container-low); border-radius: 28px 28px 0 0;
@@ -446,6 +448,23 @@
                     <svg viewBox="0 0 24 24"><path d="M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
                     <div class="text"><div class="title">User scripts</div>
                         <div class="sub">Your own JavaScript for websites (advanced)</div></div>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= Backup: setup file (backup/SetupBackup, 2026-11-08). Logins/cookies are not in it. ================= -->
+        <section id="backup" aria-labelledby="backupLabel">
+            <h2 class="section-label" id="backupLabel">Backup</h2>
+            <div class="group">
+                <button type="button" class="row clickable" id="exportSetupRow" onclick="exportSetup()">
+                    <svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+                    <div class="text"><div class="title">Export setup</div>
+                        <div class="sub">Accounts, their order and every setting, as a file. No logins or chats</div></div>
+                </button>
+                <button type="button" class="row clickable" id="importSetupRow" onclick="importSetup()">
+                    <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                    <div class="text"><div class="title">Import setup</div>
+                        <div class="sub">Set this phone up from a setup file. You choose: add to or replace your accounts</div></div>
                 </button>
             </div>
         </section>
@@ -1109,6 +1128,7 @@
         }
 
         function autoSave() {
+            if (importing) return; // the imported setup is being saved; this page's values are out of date
             const promptLaunchEl = document.getElementById('prompt_on_launch');
             const data = {
                 use_drawer_assistant: document.getElementById('use_drawer_assistant').checked,
@@ -1245,6 +1265,97 @@
                      STORE.clearCache();
                  } }]);
         }
+        // ------------------------------------------------------------ Backup (backup/SetupBackup)
+        // Export: Android's "save as" picker; the app answers onSetupExported. Import: the app reads and checks the
+        // file, answers onSetupFile with what "Add" and "Replace" would each do, and changes nothing until the user
+        // has answered both prompts below (then applyImport; on success the app closes Settings).
+        const BK = window.AndroidBackup;
+        var importing = false;   // set once the user confirmed: no more autoSave. "var": autoSave (above) reads it
+        let setupFile = null;    // the app's summary of the chosen file
+        function exportSetup() {
+            if (!BK) return;
+            autoSave(); // text typed a moment ago is part of the setup
+            BK.exportSetup();
+        }
+        window.onSetupExported = function (json) {
+            const r = parse(json);
+            snack(r.message || (r.ok ? 'Setup saved.' : 'Couldn’t save the file.'));
+        };
+        function importSetup() {
+            if (!BK) return;
+            autoSave(); // so nothing typed here is lost if the import is cancelled
+            BK.importSetup();
+        }
+        window.onSetupFile = function (json) {
+            const r = parse(json);
+            if (!r.ok || !r.add || !r.replace) { snack(r.message || 'Couldn’t read this file.'); return; }
+            setupFile = r;
+            hideSnack(); // an earlier message mustn't sit under the prompts
+            chooseImportMode('add');
+        };
+        window.onSetupImported = function (json) {
+            importing = false; // only called when it failed: Settings stays open
+            const r = parse(json);
+            snack(r.message || 'Couldn’t import the setup.');
+        };
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+        function cancelImport() { closeOverlay(); setupFile = null; if (BK) BK.cancelImport(); }
+        // Prompt 1: what the file holds, and what should happen to the accounts.
+        function chooseImportMode(mode) {
+            const f = setupFile;
+            const when = f.exported && !isNaN(Date.parse(f.exported)) ? new Date(f.exported).toLocaleDateString() : null;
+            const from = [when ? 'Saved ' + when : null, f.app ? 'LLM Central ' + f.app : null].filter(Boolean).join(', ');
+            const options = [
+                { mode: 'add', title: 'Add to my accounts', sub: 'Your accounts stay. New ones go to the end of the menu; an account with the same name is kept once.' },
+                { mode: 'replace', title: 'Replace my accounts', sub: 'Your accounts become the file’s list. Accounts not in the file are removed from this phone, with their logins.' }];
+            const list = el('div', { role: 'radiogroup', 'aria-label': 'Your accounts' });
+            const draw = () => list.replaceChildren(...options.map(o =>
+                el('button', { type: 'button', class: 'radio-row clickable', role: 'radio', 'aria-checked': String(mode === o.mode),
+                    onclick: () => { mode = o.mode; draw(); } },
+                    el('span', { class: 'radio' }),
+                    el('div', { class: 'text' }, el('div', { class: 'title' }, o.title), el('div', { class: 'sub' }, o.sub)))));
+            draw();
+            dialog('Import setup?', el('div', {},
+                el('p', {}, (from ? from + ': ' : '') + plural(f.accounts, 'account', 'accounts') + ', '
+                    + plural(f.scripts, 'user script', 'user scripts') + ' and all settings. '
+                    + 'Your settings will be replaced by the file’s.'),
+                f.skipped ? el('p', {}, plural(f.skipped, 'value', 'values') + ' in the file don’t fit this version and are left out.') : null,
+                el('div', { class: 'picker' }, el('div', { class: 'group-label' }, 'Your accounts'), list)),
+                [{ label: 'Cancel', onclick: cancelImport },
+                 { label: 'Next', onclick: () => { closeOverlay(); confirmImport(mode); } }]);
+        }
+        // Prompt 2: exactly what will happen, from the app's own calculation.
+        function confirmImport(mode) {
+            const s = setupFile[mode];
+            const names = (list) => list.join(', ');
+            const items = ['All settings are replaced: appearance, menu, behaviour, data & tools.'];
+            if (mode === 'replace') {
+                items.push(s.removed.length ? 'Removed from this phone, with their logins: ' + names(s.removed) + '.'
+                    : 'No account is removed.');
+                if (s.added.length) items.push('New on this phone (sign in once): ' + names(s.added) + '.');
+            } else {
+                items.push(s.added.length ? 'Added at the end of the menu (sign in once): ' + names(s.added) + '.'
+                    : 'No new accounts.');
+                if (s.alreadyHere.length) items.push('Already here, left as they are: ' + names(s.alreadyHere) + '.');
+            }
+            if (s.notAdded) items.push(plural(s.notAdded, 'account', 'accounts') + ' from the file can’t be added '
+                + '(one account per site here, or several need a newer Android System WebView).');
+            if (s.scriptsImported) items.push(plural(s.scriptsImported, 'user script', 'user scripts') + ' from the file'
+                + (s.scriptsOff ? '; ' + s.scriptsOff + (s.scriptsOff === 1 ? ' arrives' : ' arrive')
+                    + ' switched off: turn on the ones you trust in User scripts.' : '.'));
+            items.push('Logins, cookies and chats are not in a setup file.');
+            const removes = mode === 'replace' && s.removed.length > 0;
+            dialog(mode === 'replace' ? 'Replace your setup?' : 'Add and replace settings?',
+                el('ul', {}, ...items.map(t => el('li', {}, t))),
+                [{ label: 'Back', onclick: () => { closeOverlay(); chooseImportMode(mode); } },
+                 { label: removes ? 'Replace and remove' : 'Import', danger: removes, onclick: () => {
+                     closeOverlay();
+                     importing = true;
+                     setupFile = null;
+                     BK.applyImport(mode);
+                 } }]);
+        }
+
         function openScriptsManager() { if (S && S.openScriptsManager) S.openScriptsManager(); }
         function openAbout() { if (S && S.openAbout) S.openAbout(); }
 
