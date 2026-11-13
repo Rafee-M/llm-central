@@ -51,6 +51,11 @@ public final class SetupFile {
     public static final int VERSION = 1;
     /** Larger files are refused before they're read (a real one is a few KB; user scripts make it bigger). */
     public static final int MAX_BYTES = 1024 * 1024;
+    /**
+     * Most accounts read from one file (9 providers; real setups have a handful). A file with thousands would otherwise
+     * fill the account menu; the rest are skipped and counted.
+     */
+    static final int MAX_ACCOUNTS = 100;
     /** Longest text setting kept (the two prompt suffixes; Settings itself has no limit, so a generous one). */
     static final int MAX_TEXT = 10000;
     /** Account ids the app makes look like "chatgpt" or "chatgpt-3f9a1c2e"; anything else gets a new id. */
@@ -268,7 +273,7 @@ public final class SetupFile {
         for (int i = 0; i < accountList.length(); i++) {
             JSONObject o = accountList.optJSONObject(i);
             ProviderSpec provider = o == null ? null : Providers.find(o.optString("provider", ""));
-            if (provider == null) {
+            if (provider == null || accounts.size() >= MAX_ACCOUNTS) {
                 skipped++; // e.g. a provider a newer app has and this one doesn't
                 continue;
             }

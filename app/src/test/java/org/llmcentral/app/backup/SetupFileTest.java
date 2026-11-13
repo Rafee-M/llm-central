@@ -160,6 +160,18 @@ public class SetupFileTest {
     }
 
     @Test
+    public void aFileWithTooManyAccountsKeepsOnlyTheFirstOnes() throws Exception {
+        StringBuilder list = new StringBuilder("[");
+        for (int i = 0; i < SetupFile.MAX_ACCOUNTS + 5; i++) {
+            list.append(i == 0 ? "" : ",").append("{\"id\":\"c").append(i).append("\",\"provider\":\"claude\"}");
+        }
+        SetupFile.Setup setup = SetupFile.parse(file("{}", list.append("]").toString()), PALETTES);
+        assertEquals(SetupFile.MAX_ACCOUNTS, setup.accounts.size());
+        assertEquals("c0", setup.accounts.get(0).id);
+        assertEquals(5, setup.skipped);
+    }
+
+    @Test
     public void scriptsWithoutCodeAreDropped() throws Exception {
         String text = "{\"format\":\"llmcentral-setup\",\"version\":1,\"accounts\":[],"
                 + "\"user_scripts\":[{\"id\":\"a\",\"code\":\"x\"},{\"id\":\"b\"},\"text\"]}";
