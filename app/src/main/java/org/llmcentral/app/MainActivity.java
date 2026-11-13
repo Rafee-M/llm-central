@@ -96,6 +96,7 @@ import org.llmcentral.app.debug.RequestLogHooks;
 import org.llmcentral.app.account.AccountsBridge;
 import org.llmcentral.app.account.DefaultAccounts;
 import org.llmcentral.app.account.SignOuts;
+import org.llmcentral.app.backup.SetupBackup;
 import org.llmcentral.app.theme.AppearanceBridge;
 import org.llmcentral.app.theme.Scheme;
 import org.llmcentral.app.theme.ThemeBridge;
@@ -213,6 +214,10 @@ public class MainActivity extends Activity {
     private android.app.Dialog introDialog = null;
     // The open Settings window (closed in onDestroy so it can't leak when the screen is rebuilt).
     private android.app.Dialog settingsDialog = null;
+    /** The open Settings page (null when closed): Settings → Backup answers it (backup/SetupBackup). */
+    private WebView settingsWebView = null;
+    /** Settings → Backup (export / import setup); made on first use, one per screen. */
+    private SetupBackup setupBackup = null;
     // The section the open Settings window was opened at (null = the top), saved in onSaveInstanceState so a
     // rebuilt screen can reopen it (ui/SettingsRestore, VERIFICATION.md R4-4).
     private String settingsSection = null;
@@ -1400,19 +1405,7 @@ public class MainActivity extends Activity {
                 @JavascriptInterface
                 public void setOfflineChats(boolean on) {
                     OfflineChats.setEnabled(MainActivity.this, on);
-                    if (!on) {
-                        // Same single background thread as the chat save: a save already running
-                        // finishes first and is then deleted; a later one sees the setting is off.
-                        background.execute(() -> ChatDatabaseHelper.getInstance(MainActivity.this).deleteAll());
-                    }
-                    runOnUiThread(() -> {
-                        if (chatWebView != null && tabManager.isLoaded(Providers.DUCK_ID)) {
-                            safeEvaluateJavascript(chatWebView, OfflineChats.pageSwitch(on));
-                        }
-                        if (!on) {
-                            retryDuckIfOffline(); // the saved chats were standing in for duck.ai
-                        }
-                    });
+                    applyOfflineChats(on);
                 }
 
                 @JavascriptInterface
@@ -1446,6 +1439,9 @@ public class MainActivity extends Activity {
             webView.addJavascriptInterface(new ThemeBridge(this), "AndroidTheme");
             // Data & tools → "Clear cache" (see storage/StorageBridge).
             webView.addJavascriptInterface(new StorageBridge(this, background, storageHost(webView)), "AndroidStorage");
+            // Backup → Export / Import setup (see backup/SetupBackup); it answers the page in settingsWebView.
+            settingsWebView = webView;
+            webView.addJavascriptInterface(setupBackup(), "AndroidBackup");
             // Accounts and Appearance sections (see account/AccountsBridge, theme/AppearanceBridge).
             webView.addJavascriptInterface(new AccountsBridge(new AccountsBridge.Host() {
                 @Override
@@ -1507,6 +1503,10 @@ public class MainActivity extends Activity {
                 if (settingsDialog == d) {
                     settingsDialog = null;
                 }
+                if (settingsWebView == webView) {
+                    settingsWebView = null;
+                    setupBackup().cancelImport(); // its two prompts were in this page
+                }
                 // Not when this screen is going away: onDestroy closes Settings, and Android runs this listener
                 // only afterwards, when a rebuilt screen may already exist; recreate() would rebuild that new
                 // screen a second time (theme/ThemeRebuild, VERIFICATION.md R4-3).
@@ -1543,6 +1543,93 @@ public class MainActivity extends Activity {
                 window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
             }
         });
+    }
+
+    /**
+     * "Offline chats (duck.ai)" was just switched (Settings, or an imported setup): tell an open duck.ai page; off
+     * also deletes the saved chats, because off means "keep nothing on this phone".
+     */
+    private void applyOfflineChats(boolean on) {
+        if (!on) {
+            // Same single background thread as the chat save: a save already running
+            // finishes first and is then deleted; a later one sees the setting is off.
+            background.execute(() -> ChatDatabaseHelper.getInstance(MainActivity.this).deleteAll());
+        }
+        runOnUiThread(() -> {
+            if (chatWebView != null && tabManager.isLoaded(Providers.DUCK_ID)) {
+                safeEvaluateJavascript(chatWebView, OfflineChats.pageSwitch(on));
+            }
+            if (!on) {
+                retryDuckIfOffline(); // the saved chats were standing in for duck.ai
+            }
+        });
+    }
+
+    /** Settings → Backup (backup/SetupBackup): made once per screen, so a picker's answer finds it. */
+    private SetupBackup setupBackup() {
+        if (setupBackup == null) {
+            setupBackup = new SetupBackup(this, background, new SetupBackup.Host() {
+                @Override
+                public android.app.Activity activity() {
+                    return MainActivity.this;
+                }
+
+                @Override
+                public SharedPreferences prefs() {
+                    return getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+                }
+
+                @Override
+                public AccountStore accounts() {
+                    return accounts;
+                }
+
+                @Override
+                public boolean sendToPage(String script) {
+                    if (settingsWebView == null) {
+                        return false;
+                    }
+                    settingsWebView.evaluateJavascript(script, null);
+                    return true;
+                }
+
+                @Override
+                public void afterImport(java.util.List<Account> removed, boolean wasOfflineOn) {
+                    afterSetupImport(removed, wasOfflineOn);
+                }
+            });
+        }
+        return setupBackup;
+    }
+
+    /**
+     * An imported setup was saved (backup/SetupBackup.applyImport). This screen follows it now, with the same steps
+     * its Settings switches use; the app's other screen (assistant drawer) follows in its onResume, as after any
+     * Settings change. Removed accounts (Replace) lose their tab and data exactly like "Remove account".
+     */
+    private void afterSetupImport(java.util.List<Account> removed, boolean wasOfflineOn) {
+        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+        for (Account account : removed) {
+            tabManager.closeAccount(account.id);
+            Profiles.forget(account);
+        }
+        accounts = AccountStore.load(prefs);
+        tabManager.updateAccounts(accounts); // names, order, hidden, removed tabs, top bar
+        tabManager.setMaxLiveTabs(prefs.getInt(PREF_MAX_LIVE_TABS, 3));
+        TrackerBlocking.setEnabled(this, prefs.getBoolean(TrackerBlocking.PREF, true)); // it keeps the value in memory
+        boolean offlineOn = OfflineChats.isEnabled(this);
+        if (offlineOn != wasOfflineOn) {
+            applyOfflineChats(offlineOn);
+        }
+        applyTextZoom(prefs.getInt("text_zoom", 100));
+        syncPageZoom();
+        syncThirdPartyCookies();
+        syncDesktopMode(tabManager.current());
+        applyTheme(); // colours, bar position, status bar, Reduce animations
+        // Closing Settings shows the result; if light/dark changed, its dismiss listener rebuilds the screen.
+        if (settingsDialog != null && settingsDialog.isShowing()) {
+            settingsDialog.dismiss();
+        }
     }
 
     /** Receives duck.ai's chat dump (from the message bridge), merges it with the saved copy and stores it. */
@@ -2894,6 +2981,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent intent) {
         super.onActivityResult(requestCode, resultCode, intent);
+        if (setupBackup().onActivityResult(requestCode, resultCode, intent)) {
+            return; // Settings → Backup's file picker
+        }
         if (requestCode == PHOTO_PDF_REQUEST_CODE) {
             if (mUploadMessage == null) {
                 return;
