@@ -248,9 +248,9 @@ public final class SetupMerge {
                 }
                 JSONObject copy = copy(fromFile);
                 JSONObject here = localByKey.get(k);
-                boolean stayOn = here != null && here.optBoolean("enabled", false)
+                boolean stayOn = here != null && Boolean.TRUE.equals(here.opt("enabled")) // only real true runs (UserScripts)
                         && same(here, fromFile, "code") && same(here, fromFile, "match");
-                if (fromFile.optBoolean("enabled", false) && !stayOn) {
+                if (Boolean.TRUE.equals(fromFile.opt("enabled")) && !stayOn) {
                     scriptsOff++;
                 }
                 put(copy, "enabled", stayOn);

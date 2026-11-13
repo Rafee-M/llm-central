@@ -188,6 +188,16 @@ public class SetupMergeTest {
     }
 
     @Test
+    public void aLocalScriptSwitchedOnOnlyAsTextDoesNotKeepAnImportedCopyOn() throws Exception {
+        // UserScripts.shouldRun runs a script only for the boolean true; "true" as text is off today and must stay off.
+        String local = "[{\"id\":\"a\",\"enabled\":\"true\",\"code\":\"1\"}]";
+        SetupFile.Setup file = setup("[]", "\"user_scripts\":[{\"id\":\"a\",\"enabled\":true,\"code\":\"1\"}]");
+        SetupMerge.Result r = SetupMerge.plan(file, store(HERE), new HashMap<>(), local,
+                SetupMerge.Mode.REPLACE, true, counter());
+        assertFalse(new JSONArray((String) r.writes.get("user_scripts")).getJSONObject(0).getBoolean("enabled"));
+    }
+
+    @Test
     public void noScriptsInTheFileLeavesThisPhonesScripts() throws Exception {
         SetupMerge.Result r = SetupMerge.plan(setup("[]", ""), store(HERE), new HashMap<>(), "[]",
                 SetupMerge.Mode.REPLACE, true, counter());
