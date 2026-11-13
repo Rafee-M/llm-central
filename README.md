@@ -40,7 +40,7 @@ accounts. LLM Central keeps them all in one place: each account lives in its own
 personal logins never mix, and the chat you used a minute ago is still loaded when you come back.
 
 It wraps the chat websites themselves, so you keep every feature they have, while the app quietly blocks their
-trackers. No analytics, no ads, no Google Play Services, and the whole APK is about 270 KB.
+trackers. No analytics, no ads, no Google Play Services, and the whole APK is about 300 KB.
 
 ## Screenshots
 
@@ -76,6 +76,8 @@ trackers. No analytics, no ads, no Google Play Services, and the whole APK is ab
   choose *Ask AI*. You decide which account each one opens.
 - **Downloads and uploads that just work**, including files the chat creates and files shared from other apps.
 - **Find in page**, desktop mode per account, user scripts for power users.
+- **Backup your setup**: export accounts, their order and every setting to a file, and import it on this or another
+  phone (add to or replace your accounts). Logins stay on the phone.
 
 ## Download
 
