@@ -1597,6 +1597,25 @@ public class MainActivity extends Activity {
                 public void afterImport(java.util.List<Account> removed, boolean wasOfflineOn) {
                     afterSetupImport(removed, wasOfflineOn);
                 }
+
+                @Override
+                public void secure(boolean on) {
+                    // FLAG_SECURE: Android keeps this window out of screenshots, screen recordings and Recents.
+                    // https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SECURE
+                    android.view.Window window = settingsDialog == null ? null : settingsDialog.getWindow();
+                    if (window != null) {
+                        int flag = android.view.WindowManager.LayoutParams.FLAG_SECURE;
+                        window.setFlags(on ? flag : 0, flag);
+                    }
+                }
+
+                @Override
+                public void closeTab(String accountId) {
+                    tabManager.closeAccount(accountId);
+                    // This screen closed it itself: don't close it again later for the note left for the other
+                    // screen (account/SignOuts), the user may have opened it by then.
+                    signOutsSeenAt = Math.max(signOutsSeenAt, System.currentTimeMillis());
+                }
             });
         }
         return setupBackup;
