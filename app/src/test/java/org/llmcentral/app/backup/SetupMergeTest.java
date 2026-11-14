@@ -213,4 +213,27 @@ public class SetupMergeTest {
         assertEquals("claude", order.getString(1));
         assertEquals(9, order.length());
     }
+
+    @Test
+    public void addGivesLoginsOnlyToAccountsItAdds() throws Exception {
+        // "Work" is already here (a duplicate): it keeps its own logins. duck.ai is never "added" either.
+        SetupFile.Setup file = setup(accounts(acct("duck", "duck", "duck.ai", true),
+                acct("claude", "claude", "work", true), acct("claude-2", "claude", "Personal", true)), "");
+        SetupMerge.Result r = SetupMerge.plan(file, store(HERE), new HashMap<>(), null, SetupMerge.Mode.ADD, true,
+                counter());
+        assertEquals("{claude-2=claude-n1}", r.loginTargets.toString());
+    }
+
+    @Test
+    public void replaceGivesLoginsToEveryAccountOfTheNewList() throws Exception {
+        // "chatgpt" in the file is a Claude account: the id belongs to ChatGPT here, so it gets a new container.
+        SetupFile.Setup file = setup(accounts(acct("duck", "duck", "duck.ai", true),
+                acct("claude", "claude", "Work", true), acct("chatgpt", "claude", "Other", true)), "");
+        SetupMerge.Result r = SetupMerge.plan(file, store(HERE), new HashMap<>(), null, SetupMerge.Mode.REPLACE, true,
+                counter());
+        assertEquals("{duck=duck, claude=claude, chatgpt=claude-n1}", r.loginTargets.toString());
+        for (String localId : r.loginTargets.values()) {
+            assertTrue(localId, after(r).find(localId) != null);
+        }
+    }
 }

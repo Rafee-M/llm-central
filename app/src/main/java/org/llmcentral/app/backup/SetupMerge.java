@@ -70,9 +70,15 @@ public final class SetupMerge {
         /** User scripts in the new list that came from the file, and how many of them were switched on there. */
         public final int scriptsImported;
         public final int scriptsSwitchedOff;
+        /**
+         * For a file that also holds logins (backup/LoginFile): account id in the file → the account on this phone
+         * that gets that account's logins. Add: only accounts the import adds (an account already here keeps its
+         * own logins). Replace: every account of the new list.
+         */
+        public final Map<String, String> loginTargets;
 
         Result(Map<String, Object> writes, List<Account> removed, List<String> added, List<String> alreadyHere,
-               int notAdded, int scriptsImported, int scriptsSwitchedOff) {
+               int notAdded, int scriptsImported, int scriptsSwitchedOff, Map<String, String> loginTargets) {
             this.writes = Collections.unmodifiableMap(writes);
             this.removed = Collections.unmodifiableList(removed);
             this.added = Collections.unmodifiableList(added);
@@ -80,6 +86,7 @@ public final class SetupMerge {
             this.notAdded = notAdded;
             this.scriptsImported = scriptsImported;
             this.scriptsSwitchedOff = scriptsSwitchedOff;
+            this.loginTargets = Collections.unmodifiableMap(loginTargets);
         }
     }
 
@@ -97,6 +104,7 @@ public final class SetupMerge {
                               Mode mode, boolean profilesSupported, IdMaker ids) {
         Map<String, String> idMap = new HashMap<>(); // id in the file → id on this phone
         Set<String> addedIds = new HashSet<>();
+        Map<String, String> loginTargets = new LinkedHashMap<>(); // see Result.loginTargets
         List<String> added = new ArrayList<>();
         List<String> alreadyHere = new ArrayList<>();
         int notAdded = 0;
@@ -130,6 +138,7 @@ public final class SetupMerge {
                     result.setVisible(made.id, false);
                 }
                 map(idMap, a.id, made.id);
+                map(loginTargets, a.id, made.id);
                 addedIds.add(made.id);
                 added.add(label(provider, made.name));
             }
@@ -157,6 +166,7 @@ public final class SetupMerge {
                 used.add(id);
                 providersInList.add(provider.id);
                 map(idMap, a.id, id);
+                map(loginTargets, a.id, id);
                 if (current.find(id) == null) {
                     added.add(label(provider, a.name));
                 }
@@ -261,7 +271,8 @@ public final class SetupMerge {
         }
 
         writes.put(FirstStart.PREF_DONE, true); // an imported setup is a set-up app: no intro
-        return new Result(writes, removed, added, alreadyHere, notAdded, scriptsImported, scriptsOff);
+        return new Result(writes, removed, added, alreadyHere, notAdded, scriptsImported, scriptsOff,
+                loginTargets);
     }
 
     // ------------------------------------------------------------------ helpers
