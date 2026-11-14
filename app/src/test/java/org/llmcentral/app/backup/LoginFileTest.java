@@ -95,6 +95,29 @@ public class LoginFileTest {
         }
     }
 
+    @Test
+    public void exportedSetupSurvivesTheWholeTrip() throws Exception {
+        // What the app does: setup text → pack with logins → lock → (file) → open → unpack → the normal setup check.
+        Map<String, Object> prefs = new java.util.HashMap<>();
+        prefs.put("accounts", "{\"v\":1,\"accounts\":[{\"id\":\"duck\",\"provider\":\"duck\",\"name\":\"duck.ai\",\"visible\":true},"
+                + "{\"id\":\"claude\",\"provider\":\"claude\",\"name\":\"Work\",\"visible\":true}]}");
+        prefs.put("max_live_tabs", 5);
+        String setupText = SetupFile.export(prefs, "2.0.0", "2026-11-14T12:00:00Z");
+        Map<String, List<String>> logins =
+                Collections.singletonMap("claude", Collections.singletonList("sessionKey=sk; domain=.claude.ai; path=/; secure"));
+        String key = LoginFile.newKey(random);
+        byte[] file = LoginFile.seal(key, LoginFile.pack(setupText, logins).getBytes(StandardCharsets.UTF_8), random);
+
+        String typed = LoginFile.cleanKey(LoginFile.grouped(key).toLowerCase());
+        LoginFile.Contents c = LoginFile.unpack(new String(LoginFile.open(typed, file), StandardCharsets.UTF_8));
+        SetupFile.Setup setup = SetupFile.parse(c.setupJson, Collections.singleton("duck"));
+        assertEquals(2, setup.accounts.size());
+        assertEquals(5, setup.settings.get("max_live_tabs"));
+        assertEquals(logins, c.logins);
+        // A plain setup file is not mistaken for a locked one.
+        assertFalse(LoginFile.isSealed(setupText.getBytes(StandardCharsets.UTF_8)));
+    }
+
     private static void assertOpenFails(String key, byte[] file, String messagePart) {
         try {
             LoginFile.open(key, file);
