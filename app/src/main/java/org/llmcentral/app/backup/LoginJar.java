@@ -46,9 +46,9 @@ public final class LoginJar {
         Map<String, List<String>> logins = new LinkedHashMap<>();
         if (WebViewFeature.isFeatureSupported(WebViewFeature.GET_COOKIE_INFO)) {
             for (Account account : accounts) {
-                CookieManager jar = jar(account);
+                CookieManager jar = account.isDuck() ? null : jar(account);
                 if (jar == null) {
-                    continue; // its container was never created: nothing to export
+                    continue; // duck.ai has no sign-in; or the container was never created: nothing to export
                 }
                 Set<String> lines = new LinkedHashSet<>(); // one cookie can match several of the addresses
                 for (String url : LoginCookies.urls(Providers.find(account.providerId))) {

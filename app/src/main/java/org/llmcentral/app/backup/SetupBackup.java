@@ -328,11 +328,18 @@ public final class SetupBackup {
                 }
                 boolean[] finished = {false};
                 Runnable finish = () -> {
-                    if (!finished[0]) {
-                        finished[0] = true;
+                    if (finished[0]) {
+                        return; // already done (the last account, or the time limit below: whichever came first)
+                    }
+                    finished[0] = true;
+                    try {
                         host.afterImport(result.removed, wasOfflineOn);
                         Toast.makeText(context, receivers.isEmpty() ? "Setup imported" : "Setup and logins imported",
                                 Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        // May run from a WebView callback, outside the try block around this code.
+                        Log.e(TAG, "Import: the screen couldn't follow", e);
+                        reply("onSetupImported", false, "Imported, but the screen couldn't refresh. Close and reopen the app.");
                     }
                 };
                 if (receivers.isEmpty()) {
