@@ -118,16 +118,51 @@ public class RequestLogTest {
     }
 
     @Test
-    public void rowsAreCappedAndTheRestCountedAsDropped() {
+    public void rowsAreCappedAndTheRestCountedAsNotRecorded() {
         RequestLog log = log();
         for (int i = 0; i < RequestLog.MAX_ROWS + 5; i++) {
             page(log, "https://h" + i + ".example/", T0);
         }
         assertEquals(RequestLog.MAX_ROWS, rows(log).size());
-        assertEquals(5, log.dropped());
-        assertTrue(log.export("test", T0).contains("dropped 5"));
+        assertEquals(5, log.notRecorded());
+        assertEquals(5, log.summary(T0).notRecorded);
+        assertTrue(log.export("test", T0).contains("hosts not recorded (log full) 5"));
         page(log, "https://h1.example/", T0); // an existing row still counts
-        assertEquals(5, log.dropped());
+        assertEquals(5, log.notRecorded());
+    }
+
+    /*
+     * 2026-11-08: the owner read the old word "dropped" (= hosts that didn't fit the log) as "trackers not blocked".
+     * The header and the screen now say how many requests the app blocked, and never use that word.
+     */
+    @Test
+    public void summaryAndHeaderShowHowManyRequestsWereBlocked() {
+        RequestLog log = log();
+        log.record("chatgpt", "chatgpt", RequestLog.PAGE, "https://ab.chatgpt.com/v1", "POST", false, "chatgpt.com",
+                true, T0);
+        log.record("chatgpt", "chatgpt", RequestLog.PAGE, "https://ab.chatgpt.com/v1", "POST", false, "chatgpt.com",
+                true, T0);
+        page(log, "https://chatgpt.com/", T0);
+        assertEquals(2, log.summary(T0).blocked);
+        String header = log.export("test", T0).split("\n")[1];
+        assertTrue(header, header.contains("3 requests · blocked 2"));
+        assertFalse(header, header.contains("dropped"));
+    }
+
+    @Test
+    public void popUpAndWorkerRequestsGetTheirOwnRows() {
+        RequestLog log = log();
+        page(log, "https://accounts.google.com/x", T0);
+        log.record("chatgpt", "chatgpt", RequestLog.POPUP, "https://accounts.google.com/x", "GET", false,
+                "accounts.google.com", false, T0);
+        log.record("chatgpt", "chatgpt", RequestLog.WORKER, "https://accounts.google.com/x", "GET", false, null,
+                true, T0);
+        List<String[]> rows = rows(log);
+        assertEquals(3, rows.size());
+        assertEquals("page", rows.get(0)[2]);
+        assertEquals("popup", rows.get(1)[2]);
+        assertEquals("worker", rows.get(2)[2]);
+        assertEquals("1", rows.get(2)[7]); // blocked
     }
 
     @Test
@@ -181,7 +216,7 @@ public class RequestLogTest {
         page(log, "https://a.example/", T0);
         log.clear(T0 + 100_000);
         assertEquals(0, rows(log).size());
-        assertEquals(0, log.dropped());
+        assertEquals(0, log.notRecorded());
         page(log, "https://a.example/", T0 + 103_000);
         assertEquals("3", rows(log).get(0)[9]); // seconds count from the clear
     }
@@ -196,6 +231,7 @@ public class RequestLogTest {
         assertEquals(2, s.accounts);
         assertEquals(2, s.rows);
         assertEquals(3, s.requests);
+        assertEquals(0, s.blocked);
         assertEquals(5, s.seconds);
     }
 

@@ -19,7 +19,10 @@ import java.util.Collections;
  *
  * <p><b>Where it runs:</b> {@code WebViewClient.shouldInterceptRequest}, which WebView calls for every request a
  * tab's page makes (scripts, pictures, fetch/XHR, beacons), on one of its background threads, before anything is
- * sent. Returning {@code null} lets the request go to the network; returning a response answers it locally, so
+ * sent; the same for sign-in pop-ups (web/PopupWindows) and, through a {@code ServiceWorkerClient}, for a site's
+ * service and shared workers (web/WorkerBlocking; 2026-11-08). Not reachable by any app: DNS look-ups and
+ * connections a page asks for in advance ({@code <link rel=preconnect>}), redirect targets, WebSockets (plan
+ * {@code 2026-11-08-tracker-blocking-recheck.md} E6–E8). Returning {@code null} lets the request go to the network; returning a response answers it locally, so
  * nothing leaves the phone. https://developer.android.com/reference/android/webkit/WebViewClient#shouldInterceptRequest(android.webkit.WebView,%20android.webkit.WebResourceRequest)</p>
  *
  * <p><b>The answer</b> is an empty "403 Blocked" without CORS headers: to the page it looks like a refused or failed

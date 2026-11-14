@@ -2,7 +2,8 @@
 <!-- Debug builds only (the request log screen, debug/RequestLogActivity). -->
 <resources>
     <string name="request_log_title">LLM Central requests</string>
-    <string name="request_log_summary">Seconds: %1$d · accounts: %2$d · hosts: %3$d · requests: %4$d · dropped: %5$d</string>
+    <!-- "blocked" = requests the app answered itself (tracker blocking); the last number = hosts that didn't fit the log. -->
+    <string name="request_log_summary">Seconds: %1$d · accounts: %2$d · hosts: %3$d · requests: %4$d · blocked: %5$d · hosts not recorded (log full): %6$d</string>
     <string name="request_log_help">Debug build only. Tap Clear, use a provider in LLM Central, come back and tap Share or Copy. Only host names and the first part of each address are recorded, never chat text.</string>
     <string name="request_log_copy">Copy</string>
     <string name="request_log_share">Share</string>

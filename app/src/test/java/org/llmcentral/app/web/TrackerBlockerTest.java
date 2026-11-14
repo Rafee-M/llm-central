@@ -126,6 +126,8 @@ public class TrackerBlockerTest {
             {"pixel-config.reddit.com", "/pixels/a2_x", null},
             {"search.brave.com", "/api/feedback", null},
             {"chatgpt.com", "/unauth-mweb/events/business", null},
+            // GitHub's analytics on its sign-in page (Z.ai's "Continue with GitHub"; owner's phone log 2026-11-07)
+            {"collector.github.com", "/github/collect", null},
     };
 
     /** What the sites need (sign-in, captcha, bot checks, pages, API, CDNs), from the same phone log. */
@@ -197,6 +199,10 @@ public class TrackerBlockerTest {
             {"artifacts-cdn.chatglm.site", "/x", null},
             {"fonts.gstatic.com", "/s/x.woff2", null},
             {"preview-chat-1.space-z.ai", "/", null},
+            // GitHub's sign-in (Z.ai, owner's phone log 2026-11-07): the page, its files, avatars
+            {"github.com", "/login/oauth/authorize", null},
+            {"github.com", "/identicons/x.png", null},
+            {"github.githubassets.com", "/assets/x.js", null},
     };
 
     @Test

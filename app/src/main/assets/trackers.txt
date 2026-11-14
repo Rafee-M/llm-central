@@ -82,6 +82,10 @@ cloudflareinsights.com
 alb.reddit.com
 pixel-config.reddit.com
 
+# GitHub's analytics on its sign-in page (Z.ai's "Continue with GitHub"; owner's phone log 2026-11-07; EasyPrivacy
+# ||collector.github.com^). GitHub's sign-in is github.com and github.githubassets.com: not listed.
+collector.github.com
+
 # Sentry (error reports)
 sentry.io
 
