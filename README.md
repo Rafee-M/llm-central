@@ -85,7 +85,7 @@ trackers. No analytics, no ads, no Google Play Services, and the whole APK is ab
   <a href="../../releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="artwork/readme/get-github-dark.svg"><img alt="Get it on GitHub" src="artwork/readme/get-github-light.svg" height="60"></picture></a>
 </p>
 
-- **Requirements:** Android 7.0 or newer. Several accounts per provider need a recent *Android System WebView*
+- **Requirements:** Android 7.0 or newer. Several accounts per site need *Android System WebView* 119+
   (update it from your app store); with an older one, each provider has one account.
 - **What's new:** each [release](../../releases) lists its changes (also in
   [`fastlane/…/changelogs`](fastlane/metadata/android/en-US/changelogs)).
