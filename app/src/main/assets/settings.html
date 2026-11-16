@@ -1277,8 +1277,7 @@
                 el('p', {}, 'Deletes the websites’ stored files (scripts, fonts, images) for every account'
                     + (cacheBytes >= 0 ? ', about ' + formatBytes(cacheBytes) + ' in all,' : '')
                     + ' and the app’s temporary files. Your logins, accounts, settings and saved chats stay. '
-                    + 'Pages load a little slower the first time afterwards. '
-                    + 'The app already empties accounts you haven’t opened for a week by itself.'),
+                    + 'Pages load a little slower the first time afterwards.'),
                 [{ label: 'Cancel', onclick: closeOverlay },
                  { label: 'Clear', onclick: () => {
                      closeOverlay();

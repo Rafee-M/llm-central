@@ -42,7 +42,6 @@ import android.webkit.PermissionRequest;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.content.SharedPreferences;
-import android.os.Handler;
 import android.os.Looper;
 
 
@@ -66,7 +65,6 @@ import org.llmcentral.app.web.MicrophoneAccess;
 import org.llmcentral.app.web.DialogWebViewClient;
 import org.llmcentral.app.web.LoadErrors;
 import org.llmcentral.app.web.AppBridge;
-import org.llmcentral.app.web.CacheCleanup;
 import org.llmcentral.app.web.NavigationPolicy;
 import org.llmcentral.app.web.PageZoom;
 import org.llmcentral.app.web.ReduceMotion;
@@ -228,14 +226,6 @@ public class MainActivity extends Activity {
     private int settingsCrashReopens = 0;
     // true between onResume and onPause (the screen is in front of the user).
     private boolean inForeground = false;
-
-    /**
-     * Runs the weekly clean-up of unused accounts' caches (web/CacheCleanup) a little after start, so it never competes
-     * with the first page load. Cancelled in onDestroy.
-     */
-    private final Handler cacheCleanupHandler = new Handler(Looper.getMainLooper());
-    /** How long after start the clean-up check waits (30 s). */
-    private static final long CACHE_CLEANUP_DELAY_MS = 30_000;
     // "volatile": set on the main thread, read and cleared by onChatsFetched on the background thread (R4-5).
     private volatile boolean isRequestingViewer = false;
 
@@ -493,35 +483,6 @@ public class MainActivity extends Activity {
             });
         }
         maybeShowIntro();
-        cacheCleanupHandler.postDelayed(this::emptyUnusedCaches, CACHE_CLEANUP_DELAY_MS);
-    }
-
-    /**
-     * Empties the website cache of accounts nobody opened for a week (web/CacheCleanup; logins stay). At most once a
-     * day for the whole app (both screens share the settings), never for an account with a loaded tab here. Each
-     * account is emptied in its own main-thread turn: emptying makes a short-lived WebView (web/Profiles.clearCache),
-     * and several in a row could make the screen stutter.
-     */
-    private void emptyUnusedCaches() {
-        if (isFinishing() || isDestroyed() || tabManager == null) {
-            return;
-        }
-        SharedPreferences p = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
-        long now = System.currentTimeMillis();
-        if (!CacheCleanup.isDue(p.getLong(CacheCleanup.PREF_CHECKED, 0), now)) {
-            return;
-        }
-        CacheCleanup.Plan plan = CacheCleanup.plan(p.getString(CacheCleanup.PREF_USED, null),
-                Profiles.allProfileNames(), tabManager.liveProfileNames(), now);
-        p.edit().putLong(CacheCleanup.PREF_CHECKED, now).putString(CacheCleanup.PREF_USED, plan.json).apply();
-        for (String name : plan.toEmpty) {
-            cacheCleanupHandler.post(() -> {
-                // Opened again in the meantime (its tab is loaded now): leave it.
-                if (!isDestroyed() && tabManager != null && !tabManager.liveProfileNames().contains(name)) {
-                    Profiles.clearCache(this, name);
-                }
-            });
-        }
     }
 
     /**
@@ -976,15 +937,8 @@ public class MainActivity extends Activity {
         if (progressBar != null) {
             progressBar.setVisibility(View.GONE);
         }
-        SharedPreferences p = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
-        SharedPreferences.Editor edit = p.edit().putString(PREF_LAST_ACCOUNT, account.id);
-        // "Used now" for the weekly clean-up of unused accounts' caches (web/CacheCleanup; null = recorded this hour).
-        String used = CacheCleanup.markUsed(p.getString(CacheCleanup.PREF_USED, null), account.profileName(),
-                System.currentTimeMillis());
-        if (used != null) {
-            edit.putString(CacheCleanup.PREF_USED, used);
-        }
-        edit.apply();
+        getSharedPreferences("duck_assist_prefs", MODE_PRIVATE).edit()
+                .putString(PREF_LAST_ACCOUNT, account.id).apply();
     }
 
     /** Brings the duck.ai tab to the front (the app's duck.ai-only features load pages there). */
@@ -3162,7 +3116,6 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         // Windows still open when this screen is rebuilt (e.g. light/dark switched in the other screen) would
         // otherwise "leak" (Android logs WindowLeaked); closing them also frees their WebViews.
-        cacheCleanupHandler.removeCallbacksAndMessages(null); // the clean-up belongs to this screen
         if (introDialog != null && introDialog.isShowing()) {
             introDialog.dismiss(); // not finished: it shows again when the screen is built anew
         }
