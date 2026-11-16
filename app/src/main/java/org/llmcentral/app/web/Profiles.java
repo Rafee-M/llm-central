@@ -16,6 +16,7 @@ import androidx.webkit.WebViewFeature;
 
 import org.llmcentral.app.account.Account;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -54,7 +55,11 @@ public final class Profiles {
     /**
      * Upper limit for one account's HTTP cache (the sites' own program files, fonts and images; no
      * logins). Without a limit, every profile would get WebView's full automatic quota, which adds up
-     * with several accounts (PROJECT.md R-PERF-3).
+     * with several accounts (PROJECT.md R-PERF-3). WebView adds two compiled-code caches of half this size
+     * each (Chromium {@code GetGeneratedCodeCacheSettings}), so one account holds at most 80 MB.
+     * Measured 2026-11-16 (plan {@code 2026-11-16-cache-review.md} §2): sites need 2–8 MB of HTTP cache and
+     * 3–23 MB of code cache (Gemini 22 MB = right at the 20 MB code limit), so 40 MB is kept; unused
+     * accounts are emptied instead (web/CacheCleanup).
      */
     static final long MAX_CACHE_BYTES = 40L * 1024 * 1024;
 
@@ -177,22 +182,41 @@ public final class Profiles {
      * @param openProfiles profile names of the tabs that are open (skipped)
      */
     public static void clearClosedProfileCaches(Context context, Set<String> openProfiles) {
+        for (String name : allProfileNames()) {
+            if (name.startsWith(ACCOUNT_PREFIX) && !openProfiles.contains(name)) {
+                clearCache(context, name);
+            }
+        }
+    }
+
+    /**
+     * @return the names of every container that exists (account ones start with {@code acct_}); empty on a WebView
+     *         without profiles. Main thread.
+     */
+    public static List<String> allProfileNames() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            return Collections.emptyList();
+        }
+        return ProfileStore.getInstance().getAllProfileNames();
+    }
+
+    /**
+     * Empties one container's website cache (HTTP cache and compiled-code caches; cookies and site data stay), through
+     * a short-lived, never-shown WebView in that container (see {@link #clearClosedProfileCaches} for why). Used by
+     * "Clear cache" and by web/CacheCleanup's weekly clean-up of unused accounts. Main thread.
+     */
+    public static void clearCache(Context context, String profileName) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             return; // no account profiles: the open duck.ai tab covers the default profile
         }
-        for (String name : ProfileStore.getInstance().getAllProfileNames()) {
-            if (!name.startsWith(ACCOUNT_PREFIX) || openProfiles.contains(name)) {
-                continue;
-            }
-            WebView temp = new WebView(context);
-            try {
-                WebViewCompat.setProfile(temp, name);
-                temp.clearCache(true);
-            } catch (RuntimeException e) {
-                Log.w(TAG, "Couldn't clear an account's cache", e);
-            } finally {
-                temp.destroy();
-            }
+        WebView temp = new WebView(context);
+        try {
+            WebViewCompat.setProfile(temp, profileName);
+            temp.clearCache(true);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Couldn't clear an account's cache", e);
+        } finally {
+            temp.destroy();
         }
     }
 
