@@ -8,6 +8,8 @@ LLM Central puts multiple AI chat websites in one small app: duck.ai, ChatGPT, C
 <li><b>Material You Design</b>: Express yourself with system themes, colour palettes or your wallpaper colours (Android 12+).</li>
 <li><b>Assistant and sharing</b>: set the app as your digital assistant, share text or files to it, or select text anywhere and choose "Ask AI".</li>
 <li><b>Prompt pre-fill</b>: shared text lands in the chosen chat's message box along with your pre-defined instructions.</li>
+<li><b>Gestures</b>: swipe the bar to change account, long-press the account to manage it, long-press a link to open, copy or share it without trackers.</li>
+<li><b>Backup</b>: export your setup, optionally with your logins in an encrypted file, and import it on any phone.</li>
 <li><b>Site toggles</b> for desktop mode, fullscreen, clear cache.</li>
 <li><b>duck.ai extras</b>: voice chat from the assistant gesture and offline reading of your saved chats (more providers planned).</li>
 <li><b>User scripts</b> per website (CSS is planned).</li>
