@@ -58,13 +58,37 @@ public final class LoginCookies {
         return new ArrayList<>(hosts);
     }
 
-    /** @return the addresses to ask WebView's cookie jar about, one per host */
+    /** @return the addresses to ask WebView's cookie jar about: one per host, then {@link #extraUrls} */
     public static List<String> urls(ProviderSpec provider) {
         List<String> urls = new ArrayList<>();
         for (String host : hosts(provider)) {
             urls.add("https://" + host + "/");
         }
+        for (String url : extraUrls(provider.id)) {
+            urls.add(url);
+        }
         return urls;
+    }
+
+    /**
+     * Addresses asked on top of the hosts' start pages. WebView only returns the cookies it would <i>send</i> to an
+     * address, so a login cookie kept on another sub-domain, or for a deeper path only, is missed at {@code /}. A deep
+     * address also returns the cookies of every path above it ({@code /api/auth/refresh} → {@code /api/}, {@code /}).
+     * Every cookie found here still has to pass {@link #belongsTo} on import.
+     */
+    static String[] extraUrls(String providerId) {
+        switch (providerId) {
+            case "venice":
+                // [measured 2026-11-26, curl to Clerk's API] "__client" (Clerk's long-lived session) is set with
+                // Domain=clerk.venice.ai; venice.ai only holds the short-lived "__session" that it renews from it.
+                return new String[]{"https://clerk.venice.ai/"};
+            case "lumo":
+                // [inference, not measured] Proton keeps its session cookies (AUTH-…, REFRESH-…) under /api/ paths.
+                return new String[]{"https://lumo.proton.me/api/auth/refresh",
+                        "https://account.proton.me/api/auth/refresh"};
+            default:
+                return new String[0];
+        }
     }
 
     /**

@@ -27,6 +27,19 @@ public class LoginCookiesTest {
     }
 
     @Test
+    public void asksWhereLoginsLiveOutsideTheStartPages() {
+        // Venice: Clerk keeps its long-lived session cookie on clerk.venice.ai, never sent to https://venice.ai/.
+        assertTrue(LoginCookies.urls(Providers.VENICE).contains("https://clerk.venice.ai/"));
+        // Lumo: Proton's session cookies sit under /api/…; a deep address also returns every cookie of the paths above.
+        List<String> lumo = LoginCookies.urls(Providers.LUMO);
+        assertTrue(lumo.contains("https://lumo.proton.me/api/auth/refresh"));
+        assertTrue(lumo.contains("https://account.proton.me/api/auth/refresh"));
+        // The extra addresses' cookies can be imported again (they belong to the provider).
+        assertArrayEquals(new String[]{"https://clerk.venice.ai/", "__client=x; domain=.clerk.venice.ai; path=/"},
+                LoginCookies.forImport("__client=x; domain=.clerk.venice.ai; path=/", Providers.VENICE));
+    }
+
+    @Test
     public void sharedCookieKeepsItsDomain() {
         String line = "__Secure-session=abc.def; domain=.chatgpt.com; path=/; expires=Sat, 14 Nov 2027 10:00:00 GMT; "
                 + "secure; httponly; samesite=lax";
