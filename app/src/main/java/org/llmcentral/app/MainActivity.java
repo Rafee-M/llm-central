@@ -1422,6 +1422,7 @@ public class MainActivity extends Activity {
                         obj.put("max_live_tabs", prefs.getInt(PREF_MAX_LIVE_TABS, 3));
                         obj.put("offline_chats", OfflineChats.isEnabled(MainActivity.this));
                         obj.put(PageZoom.PREF, PageZoom.isOn(prefs));
+                        obj.put(BarSwipe.PREF, BarSwipe.isOn(MainActivity.this));
                         obj.put(TrackerBlocking.PREF, TrackerBlocking.isEnabled(MainActivity.this));
                         obj.put(ThirdPartyCookies.PREF, ThirdPartyCookies.isOn(MainActivity.this));
                         obj.put("text_zoom", prefs.getInt("text_zoom", 100));
@@ -1436,6 +1437,12 @@ public class MainActivity extends Activity {
                 public void setPinchZoomPage(boolean on) {
                     PageZoom.setOn(getSharedPreferences("duck_assist_prefs", MODE_PRIVATE), on);
                     runOnUiThread(MainActivity.this::syncPageZoom);
+                }
+
+                /** Settings → Behaviour → "Swipe to switch accounts" (ui/BarSwipe): the bar reads it at the next touch. */
+                @JavascriptInterface
+                public void setSwipeSwitchAccounts(boolean on) {
+                    BarSwipe.setOn(MainActivity.this, on);
                 }
 
                 /**

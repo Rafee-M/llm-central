@@ -121,6 +121,7 @@ public final class SetupFile {
             bool("rtl_resolver", false),
             bool("prompt_on_launch", false),
             bool("pinch_zoom_page", false),
+            bool("swipe_switch_accounts", true), // ui/BarSwipe
             text("ask_duck_suffix"),
             text("shared_doc_suffix"),
             // Data & tools (storage/OfflineChats, web/TrackerBlocking, web/ThirdPartyCookies)
