@@ -1358,11 +1358,19 @@
                     onclick: () => BK.fetchLoginKey() }, 'From password manager')) : null,
                 el('p', { class: 'key-status error', id: 'keyError', role: 'alert' })),
                 [{ label: 'Cancel', onclick: closeOverlay },
-                 { label: 'Open', onclick: () => { document.getElementById('keyError').textContent = ''; BK.openLogins(field.value); } }]);
+                 { label: 'Open', onclick: () => {
+                     if (openBtn.disabled) return; // one check at a time: a second tap would open the file twice
+                     openBtn.disabled = true;     // the app answers onLoginsKey (wrong key) or onSetupFile
+                     document.getElementById('keyError').textContent = '';
+                     BK.openLogins(field.value);
+                 } }]);
+            const openBtn = scrim.querySelector('.actions button:last-child');
             keyPrompt = scrim;
             scrim.onclosed = () => { if (keyPrompt === scrim) { keyPrompt = null; BK.cancelImport(); } };
         };
         window.onLoginsKey = function (json) { // only when the key didn't open the file: the prompt stays
+            const open = keyPrompt && keyPrompt.querySelector('.actions button:last-child');
+            if (open) open.disabled = false; // the user may correct the key and try again
             const error = document.getElementById('keyError');
             if (error) error.textContent = parse(json).message || 'This key doesn’t open the file.';
         };

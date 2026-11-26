@@ -80,8 +80,11 @@ await p.waitForTimeout(250);
 r.askTitle = await dialogTitle();
 await p.fill('#loginKeyField', 'wrong key');
 await p.click('.dialog .actions button:last-child'); // Open
+await p.click('.dialog .actions button:last-child', { force: true }); // a second tap while the app checks: ignored
 r.openSent = (await called('BK.openLogins')).map(c => c[1]);
+r.openOffWhileChecking = await p.evaluate(() => document.querySelector('.dialog .actions button:last-child').disabled);
 await p.evaluate(() => onLoginsKey(JSON.stringify({ ok: false, message: 'This key doesn’t open the file (or the file is damaged).' })));
+r.openOnAfterWrongKey = await p.evaluate(() => !document.querySelector('.dialog .actions button:last-child').disabled);
 r.wrongKeyText = await p.evaluate(() => document.getElementById('keyError').textContent);
 r.promptStays = (await dialogTitle()) === 'Enter the key';
 await p.click('#fetchKey');
@@ -127,6 +130,7 @@ const ok = r.keyTitle === 'Save your key' && r.groups === KEY && r.exportOffAtFi
   && r.copyStatus.startsWith('Copied') && r.stillOffAfterCopy && r.saveCalled && r.offAfterFailedSave && r.onAfterSave
   && r.exportCalled && r.keyKeptForExport && r.closedAfterExport && r.backForgetsKey && r.onAfterTick && r.cancelForgetsKey
   && r.noKeySnack && r.noKeyNoDialog && r.askTitle === 'Enter the key' && r.openSent.length === 1 && r.openSent[0] === 'wrong key'
+  && r.openOffWhileChecking && r.openOnAfterWrongKey
   && r.wrongKeyText.includes('doesn’t open') && r.promptStays && r.fetchCalled && r.fetchedIntoField === KEY
   && r.afterKeyTitle === 'Import setup?' && r.oneDialog === 1 && r.keyPromptNotCancelled
   && r.prompt1Text.includes('all settings and logins') && r.prompt1Text.includes('with their own logins')
