@@ -55,7 +55,7 @@ import java.util.Set;
 public final class DesktopMode {
 
     /** Preference: JSON list of the ids of accounts that use the desktop site. */
-    static final String PREF = "desktop_accounts";
+    public static final String PREF = "desktop_accounts";
     /** Page width (CSS pixels) given to sites in desktop mode: wide enough for their computer layout. */
     static final int VIEWPORT_WIDTH = 1024;
 
@@ -99,7 +99,7 @@ public final class DesktopMode {
     }
 
     /** @return the account ids in the saved JSON list (empty for null/broken). */
-    static Set<String> ids(String json) {
+    public static Set<String> ids(String json) {
         Set<String> result = new LinkedHashSet<>();
         if (json != null) {
             try {

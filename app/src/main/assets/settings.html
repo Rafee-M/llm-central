@@ -188,6 +188,19 @@
         textarea { min-height: 88px; resize: none; line-height: 1.4; }
         textarea:focus, .field:focus { outline: none; border: 2px solid var(--md-primary); padding: 11px 13px; }
         .field-label { font-size: 14px; color: var(--md-on-surface-variant); }
+        /* Backup key (Export setup and logins): 16 groups of four, 4 per line, like Signal's backup key. */
+        .key-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 4px; margin-bottom: 12px; padding: 14px 8px;
+            border-radius: 12px; background: var(--md-surface-container-highest); color: var(--md-on-surface);
+            font: 500 15px/1.3 ui-monospace, "Roboto Mono", monospace; letter-spacing: .1em; text-align: center;
+            user-select: text; -webkit-user-select: text;
+        }
+        .key-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+        .key-status { min-height: 20px; margin: 8px 0 0 !important; }
+        .key-status.error { color: var(--md-error); }
+        .check-row { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 14px; }
+        .check-row input { width: 20px; height: 20px; accent-color: var(--md-primary); }
+        textarea.key-field { min-height: 96px; margin-bottom: 12px; font: 15px/1.5 ui-monospace, "Roboto Mono", monospace; }
 
         /* ---------- Dialogs and bottom sheet ---------- */
         .scrim {
@@ -204,6 +217,8 @@
         .dialog h2 { font-size: 24px; font-weight: 400; margin-bottom: 16px; }
         .dialog p { font-size: 14px; color: var(--md-on-surface-variant); margin-bottom: 16px; }
         .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+        .dialog ul { margin: 0 0 8px; padding-inline-start: 20px; font-size: 14px; color: var(--md-on-surface-variant); }
+        .dialog li { margin-bottom: 8px; overflow-wrap: anywhere; }
         .sheet {
             width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto;
             background: var(--md-surface-container-low); border-radius: 28px 28px 0 0;
@@ -450,6 +465,29 @@
             </div>
         </section>
 
+        <!-- ================= Backup (backup/SetupBackup): setup file (2026-11-08, no logins) and the encrypted
+             setup-and-logins file (2026-11-14, backup/LoginFile). "Import setup" opens both kinds. ================= -->
+        <section id="backup" aria-labelledby="backupLabel">
+            <h2 class="section-label" id="backupLabel">Backup</h2>
+            <div class="group">
+                <button type="button" class="row clickable" id="exportSetupRow" onclick="exportSetup()">
+                    <svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+                    <div class="text"><div class="title">Export setup</div>
+                        <div class="sub">Accounts, their order and every setting, as a file. No logins or chats</div></div>
+                </button>
+                <button type="button" class="row clickable" id="exportLoginsRow" onclick="exportLogins()">
+                    <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2z"/></svg>
+                    <div class="text"><div class="title">Export setup and logins</div>
+                        <div class="sub">One encrypted file that also keeps you signed in. Locked with a key the app makes for you</div></div>
+                </button>
+                <button type="button" class="row clickable" id="importSetupRow" onclick="importSetup()">
+                    <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                    <div class="text"><div class="title">Import setup</div>
+                        <div class="sub">Set this phone up from a file, with or without logins. You choose: add to or replace your accounts</div></div>
+                </button>
+            </div>
+        </section>
+
         <!-- ================= Appearance (at the bottom, PROJECT.md §4.4) ================= -->
         <section id="appearance" aria-labelledby="appearanceLabel">
             <h2 class="section-label" id="appearanceLabel">Appearance</h2>
@@ -654,7 +692,9 @@
         }
         function closeOverlay() {
             const top = overlays.pop();
-            if (top) top.remove();
+            if (!top) return;
+            top.remove();
+            if (top.onclosed) top.onclosed(); // however it was closed: a button, Back or a tap beside it
         }
         function dialog(title, body, actions) {
             const box = el('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
@@ -1109,6 +1149,7 @@
         }
 
         function autoSave() {
+            if (importing) return; // the imported setup is being saved; this page's values are out of date
             const promptLaunchEl = document.getElementById('prompt_on_launch');
             const data = {
                 use_drawer_assistant: document.getElementById('use_drawer_assistant').checked,
@@ -1245,6 +1286,184 @@
                      STORE.clearCache();
                  } }]);
         }
+        // ------------------------------------------------------------ Backup (backup/SetupBackup)
+        // Export: Android's "save as" picker; the app answers onSetupExported. Import: the app reads and checks the
+        // file, answers onSetupFile with what "Add" and "Replace" would each do, and changes nothing until the user
+        // has answered both prompts below (then applyImport; on success the app closes Settings).
+        const BK = window.AndroidBackup;
+        var importing = false;   // set once the user confirmed: no more autoSave. "var": autoSave (above) reads it
+        let setupFile = null;    // the app's summary of the chosen file
+        function exportSetup() {
+            if (!BK) return;
+            autoSave(); // text typed a moment ago is part of the setup
+            BK.exportSetup();
+        }
+        window.onSetupExported = function (json) {
+            const r = parse(json);
+            snack(r.message || (r.ok ? 'Setup saved.' : 'Couldn’t save the file.'));
+        };
+        function importSetup() {
+            if (!BK) return;
+            autoSave(); // so nothing typed here is lost if the import is cancelled
+            BK.importSetup();
+        }
+        // ---- Setup and logins (plan 2026-11-08-setup-export.md §7). The app makes the key (never the user), keeps it
+        // only until the file is written, and the Settings window can't be screenshotted while a key is shown.
+        function exportLogins() {
+            if (!BK) return;
+            autoSave();
+            const key = BK.newLoginKey(); // "GXS2 ZBUQ …", or '' when this phone can't export logins
+            if (!key) { snack('Exporting logins needs a newer Android System WebView. “Export setup” still works.'); return; }
+            hideSnack();
+            let exporting = false;
+            const status = el('p', { class: 'key-status', id: 'keyStatus', role: 'status' });
+            const saved = el('input', { type: 'checkbox', id: 'keySaved', onchange: () => { exportBtn.disabled = !saved.checked; } });
+            const scrim = dialog('Save your key', el('div', {},
+                el('p', {}, 'The file holds your logins: whoever has the file and this key is signed in as you. '
+                    + 'Only this key opens it. The app doesn’t keep it, so save it now.'),
+                el('div', { class: 'key-grid', id: 'loginKey', 'aria-label': 'Key: ' + key }, ...key.split(' ').map(g => el('span', {}, g))),
+                el('div', { class: 'key-actions' },
+                    el('button', { type: 'button', class: 'tonal-btn', id: 'copyKey',
+                        onclick: () => { BK.copyLoginKey(); status.textContent = 'Copied. Paste it somewhere safe.'; } }, 'Copy'),
+                    BK.hasKeyVault() ? el('button', { type: 'button', class: 'tonal-btn', id: 'saveKey',
+                        onclick: () => { status.textContent = ''; BK.saveLoginKey(); } }, 'Save to password manager') : null),
+                status,
+                el('label', { class: 'check-row' }, saved, 'I have saved the key')),
+                [{ label: 'Cancel', onclick: closeOverlay },
+                 { label: 'Export', onclick: () => { exporting = true; closeOverlay(); BK.exportLogins(); } }]);
+            const exportBtn = scrim.querySelector('.actions button:last-child');
+            exportBtn.disabled = true;
+            scrim.onclosed = () => { if (!exporting) BK.cancelLoginExport(); }; // the key is forgotten
+        }
+        window.onLoginKeySaved = function (json) {
+            const r = parse(json);
+            const status = document.getElementById('keyStatus');
+            if (!status) { snack(r.message || ''); return; }
+            status.textContent = r.message || '';
+            const saved = document.getElementById('keySaved');
+            if (r.ok && saved && !saved.checked) saved.click();
+        };
+        // Import: the chosen file is a locked one. Ask for its key; the right key continues with onSetupFile.
+        let keyPrompt = null;
+        window.onLoginsFile = function (json) {
+            const r = parse(json);
+            if (!r.ok) { snack(r.message || 'Couldn’t read this file.'); return; }
+            hideSnack();
+            const field = el('textarea', { class: 'key-field', id: 'loginKeyField', autocomplete: 'off', autocapitalize: 'characters',
+                spellcheck: 'false', placeholder: 'GXS2 ZBUQ …', 'aria-label': 'Key' });
+            const scrim = dialog('Enter the key', el('div', {},
+                el('p', {}, 'This file has logins and is locked. Enter the key you saved when you exported it.'),
+                field,
+                BK.hasKeyVault() ? el('div', { class: 'key-actions' }, el('button', { type: 'button', class: 'tonal-btn', id: 'fetchKey',
+                    onclick: () => BK.fetchLoginKey() }, 'From password manager')) : null,
+                el('p', { class: 'key-status error', id: 'keyError', role: 'alert' })),
+                [{ label: 'Cancel', onclick: closeOverlay },
+                 { label: 'Open', onclick: () => {
+                     if (openBtn.disabled) return; // one check at a time: a second tap would open the file twice
+                     openBtn.disabled = true;     // the app answers onLoginsKey (wrong key) or onSetupFile
+                     document.getElementById('keyError').textContent = '';
+                     BK.openLogins(field.value);
+                 } }]);
+            const openBtn = scrim.querySelector('.actions button:last-child');
+            keyPrompt = scrim;
+            scrim.onclosed = () => { if (keyPrompt === scrim) { keyPrompt = null; BK.cancelImport(); } };
+        };
+        window.onLoginsKey = function (json) { // only when the key didn't open the file: the prompt stays
+            const open = keyPrompt && keyPrompt.querySelector('.actions button:last-child');
+            if (open) open.disabled = false; // the user may correct the key and try again
+            const error = document.getElementById('keyError');
+            if (error) error.textContent = parse(json).message || 'This key doesn’t open the file.';
+        };
+        window.onLoginKeyFetched = function (json) {
+            const r = parse(json);
+            const field = document.getElementById('loginKeyField');
+            const error = document.getElementById('keyError');
+            if (r.ok && field) field.value = r.key;
+            if (error) error.textContent = r.ok ? '' : (r.message || ''); // a cancelled sheet says nothing
+        };
+        window.onSetupFile = function (json) {
+            if (keyPrompt) { keyPrompt = null; closeOverlay(); } // the key was right: on to the usual prompts
+            const r = parse(json);
+            if (!r.ok || !r.add || !r.replace) { snack(r.message || 'Couldn’t read this file.'); return; }
+            setupFile = r;
+            hideSnack(); // an earlier message mustn't sit under the prompts
+            chooseImportMode('add');
+        };
+        window.onSetupImported = function (json) {
+            importing = false; // only called when it failed: Settings stays open
+            const r = parse(json);
+            snack(r.message || 'Couldn’t import the setup.');
+        };
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+        function cancelImport() { closeOverlay(); setupFile = null; if (BK) BK.cancelImport(); }
+        // Prompt 1: what the file holds, and what should happen to the accounts.
+        function chooseImportMode(mode) {
+            const f = setupFile;
+            const when = f.exported && !isNaN(Date.parse(f.exported)) ? new Date(f.exported).toLocaleDateString() : null;
+            const from = [when ? 'Saved ' + when : null, f.app ? 'LLM Central ' + f.app : null].filter(Boolean).join(', ');
+            const options = [
+                { mode: 'add', title: 'Add to my accounts', sub: f.logins
+                    ? 'Your accounts stay, with their own logins. New ones go to the end of the menu, signed in from the file; an account with the same name is kept once.'
+                    : 'Your accounts stay. New ones go to the end of the menu; an account with the same name is kept once.' },
+                { mode: 'replace', title: 'Replace my accounts', sub: f.logins
+                    ? 'Your accounts become the file’s list, signed in from the file. Accounts not in the file are removed from this phone, with their logins.'
+                    : 'Your accounts become the file’s list. Accounts not in the file are removed from this phone, with their logins.' }];
+            const list = el('div', { role: 'radiogroup', 'aria-label': 'Your accounts' });
+            const draw = () => list.replaceChildren(...options.map(o =>
+                el('button', { type: 'button', class: 'radio-row clickable', role: 'radio', 'aria-checked': String(mode === o.mode),
+                    onclick: () => { mode = o.mode; draw(); } },
+                    el('span', { class: 'radio' }),
+                    el('div', { class: 'text' }, el('div', { class: 'title' }, o.title), el('div', { class: 'sub' }, o.sub)))));
+            draw();
+            dialog('Import setup?', el('div', {},
+                el('p', {}, (from ? from + ': ' : '') + plural(f.accounts, 'account', 'accounts') + ', '
+                    + plural(f.scripts, 'user script', 'user scripts') + (f.logins ? ', all settings and logins. ' : ' and all settings. ')
+                    + 'Your settings will be replaced by the file’s.'),
+                f.skipped ? el('p', {}, plural(f.skipped, 'value', 'values') + ' in the file don’t fit this version and are left out.') : null,
+                el('div', { class: 'picker' }, el('div', { class: 'group-label' }, 'Your accounts'), list)),
+                [{ label: 'Cancel', onclick: cancelImport },
+                 { label: 'Next', onclick: () => { closeOverlay(); confirmImport(mode); } }]);
+        }
+        // Prompt 2: exactly what will happen, from the app's own calculation.
+        function confirmImport(mode) {
+            const f = setupFile;
+            const s = f[mode];
+            const once = f.logins ? '' : ' (sign in once)';
+            const names = (list) => list.join(', ');
+            const items = ['All settings are replaced: appearance, menu, behaviour, data & tools.'];
+            if (mode === 'replace') {
+                items.push(s.removed.length ? 'Removed from this phone, with their logins: ' + names(s.removed) + '.'
+                    : 'No account is removed.');
+                if (s.added.length) items.push('New on this phone' + once + ': ' + names(s.added) + '.');
+                if (f.logins) items.push(s.logins ? 'Signed in from the file: ' + plural(s.logins, 'account', 'accounts')
+                    + '. Their logins and site data on this phone are replaced.' : 'The file has no logins for these accounts.');
+            } else {
+                items.push(s.added.length ? 'Added at the end of the menu' + once + ': ' + names(s.added) + '.'
+                    : 'No new accounts.');
+                if (s.alreadyHere.length) items.push('Already here, left as they are' + (f.logins
+                    ? ' with their own logins (choose Replace to use the file’s)' : '') + ': ' + names(s.alreadyHere) + '.');
+                if (f.logins) items.push(s.logins ? 'Signed in from the file: ' + plural(s.logins, 'new account', 'new accounts') + '.'
+                    : 'No logins are imported: the file’s logins are for accounts you already have.');
+            }
+            if (s.notAdded) items.push(plural(s.notAdded, 'account', 'accounts') + ' from the file can’t be added '
+                + '(one account per site here, or several need a newer Android System WebView).');
+            if (s.scriptsImported) items.push(plural(s.scriptsImported, 'user script', 'user scripts') + ' from the file'
+                + (s.scriptsOff ? '; ' + s.scriptsOff + (s.scriptsOff === 1 ? ' arrives' : ' arrive')
+                    + ' switched off: turn on the ones you trust in User scripts.' : '.'));
+            items.push(f.logins ? 'Some sites may still ask you to sign in again. Chats are not in the file.'
+                : 'Logins, cookies and chats are not in a setup file.');
+            const removes = mode === 'replace' && s.removed.length > 0;
+            dialog(mode === 'replace' ? 'Replace your setup?' : 'Add and replace settings?',
+                el('ul', {}, ...items.map(t => el('li', {}, t))),
+                [{ label: 'Back', onclick: () => { closeOverlay(); chooseImportMode(mode); } },
+                 { label: removes ? 'Replace and remove' : 'Import', danger: removes, onclick: () => {
+                     closeOverlay();
+                     importing = true;
+                     setupFile = null;
+                     BK.applyImport(mode);
+                 } }]);
+        }
+
         function openScriptsManager() { if (S && S.openScriptsManager) S.openScriptsManager(); }
         function openAbout() { if (S && S.openAbout) S.openAbout(); }
 

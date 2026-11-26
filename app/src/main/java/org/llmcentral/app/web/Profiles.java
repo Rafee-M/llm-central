@@ -1,6 +1,8 @@
 package org.llmcentral.app.web;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.webkit.CookieManager;
 import android.webkit.WebView;
@@ -116,7 +118,7 @@ public final class Profiles {
         }
         Profile profile = store.getProfile(name);
         if (profile != null) {
-            wipe(profile);
+            wipe(profile, () -> { });
         }
     }
 
@@ -194,21 +196,35 @@ public final class Profiles {
         }
     }
 
-    /** Deletes everything a profile stored: cookies, local storage, IndexedDB, cache. */
-    private static void wipe(Profile profile) {
+    /**
+     * Deletes everything a profile stored: cookies, local storage, IndexedDB, cache. Must run on the main thread.
+     *
+     * @param done runs on the main thread once both deletions have finished (WebView does them in the background).
+     *             Whoever puts new cookies into the profile afterwards (backup/LoginJar) must wait for it, or the
+     *             deletion could remove the new cookies too.
+     */
+    public static void wipe(Profile profile, Runnable done) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             return; // can't happen (callers check), but keeps lint's feature check satisfied
         }
+        Handler main = new Handler(Looper.getMainLooper());
+        int[] left = {2}; // two deletions; only touched on the main thread
+        Runnable one = () -> {
+            if (--left[0] == 0) {
+                done.run();
+            }
+        };
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
             // Newer WebView: one call removes all of it (docs: WebStorageCompat.deleteBrowsingData).
-            WebStorageCompat.deleteBrowsingData(profile.getWebStorage(), () -> { });
+            WebStorageCompat.deleteBrowsingData(profile.getWebStorage(), main::post, one);
         } else {
             // Older WebView: the classic calls. They leave the HTTP cache, which holds only the
             // sites' own files (scripts, images), never logins.
             profile.getWebStorage().deleteAllData();
+            main.post(one);
         }
         CookieManager cookies = profile.getCookieManager();
-        cookies.removeAllCookies(null);
+        cookies.removeAllCookies(removed -> main.post(one));
         cookies.flush();
     }
 

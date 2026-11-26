@@ -40,7 +40,7 @@ accounts. LLM Central keeps them all in one place: each account lives in its own
 personal logins never mix, and the chat you used a minute ago is still loaded when you come back.
 
 It wraps the chat websites themselves, so you keep every feature they have, while the app quietly blocks their
-trackers. No analytics, no ads, no Google Play Services, and the whole APK is about 270 KB.
+trackers. No analytics, no ads, no Google Play Services, and the whole APK is about 300 KB.
 
 ## Screenshots
 
@@ -76,6 +76,8 @@ trackers. No analytics, no ads, no Google Play Services, and the whole APK is ab
   choose *Ask AI*. You decide which account each one opens.
 - **Downloads and uploads that just work**, including files the chat creates and files shared from other apps.
 - **Find in page**, desktop mode per account, user scripts for power users.
+- **Backup your setup**: export accounts, their order and every setting to a file, and import it on this or another
+  phone (add to or replace your accounts). Optionally with your logins, in a file encrypted with a key the app makes.
 
 ## Download
 
@@ -83,7 +85,7 @@ trackers. No analytics, no ads, no Google Play Services, and the whole APK is ab
   <a href="../../releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="artwork/readme/get-github-dark.svg"><img alt="Get it on GitHub" src="artwork/readme/get-github-light.svg" height="60"></picture></a>
 </p>
 
-- **Requirements:** Android 7.0 or newer. Several accounts per provider need a recent *Android System WebView*
+- **Requirements:** Android 7.0 or newer. Several accounts per site need *Android System WebView* 119+
   (update it from your app store); with an older one, each provider has one account.
 - **What's new:** each [release](../../releases) lists its changes (also in
   [`fastlane/…/changelogs`](fastlane/metadata/android/en-US/changelogs)).
