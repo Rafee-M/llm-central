@@ -4,6 +4,16 @@ LLM Central is free software (see `LICENSE`). It includes the following material
 
 The app icon, `artwork/icon.svg` and every icon file made from it by `tools/icon`, is the project owner's own artwork, under the same licence as the app.
 
+## Material Icons (Google)
+
+Files: `app/src/main/res/drawable/ic_close.xml`, `ic_content_copy.xml`, `ic_delete_sweep.xml`, `ic_desktop.xml`,
+`ic_desktop_on.xml`, `ic_filter_list.xml`, `ic_format_size.xml`, `ic_fullscreen.xml`, `ic_keyboard_arrow_down.xml`,
+`ic_keyboard_arrow_up.xml`, `ic_open_in_new.xml`, `ic_refresh.xml`, `ic_search.xml`, `ic_settings.xml`, `ic_share.xml`
+(each file names its icon), and the Material icons drawn inline in the app's own pages (`assets/*.html`).
+
+Source: [Material Icons](https://github.com/google/material-design-icons) by Google, released under the
+**Apache License 2.0** (https://www.apache.org/licenses/LICENSE-2.0). Used as published, coloured by the app's theme.
+
 ## Provider logo: duck.ai (DuckDuckGo)
 
 File: `app/src/main/res/drawable/ic_logo_duck.xml`, and the same shape in `app/src/main/assets/lib/provider_logos.js`

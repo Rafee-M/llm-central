@@ -415,7 +415,7 @@ public final class SwitcherPopup {
     }
 
     /** A 24dp icon centred in a badge-sized (32dp) box, so the text lines up with the account names. */
-    private static ImageView rowIcon(Context context, Scheme scheme, int iconRes) {
+    static ImageView rowIcon(Context context, Scheme scheme, int iconRes) {
         ImageView icon = new ImageView(context);
         icon.setImageResource(iconRes);
         icon.setImageTintList(ColorStateList.valueOf(scheme.get(Scheme.ON_SURFACE_VARIANT)));
@@ -425,7 +425,7 @@ public final class SwitcherPopup {
     }
 
     /** A thin line between the menu's parts. */
-    private static View divider(Context context, Scheme scheme, int margin) {
+    static View divider(Context context, Scheme scheme, int margin) {
         View divider = new View(context);
         divider.setBackgroundColor(scheme.get(Scheme.OUTLINE_VARIANT));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -435,7 +435,8 @@ public final class SwitcherPopup {
         return divider;
     }
 
-    private static LinearLayout baseRow(Context context, View.OnClickListener onClick) {
+    /** A menu row: 56dp high, at least 240dp wide, ripple on touch. Also used by {@link LinkMenu}. */
+    static LinearLayout baseRow(Context context, View.OnClickListener onClick) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -455,7 +456,7 @@ public final class SwitcherPopup {
         return row;
     }
 
-    private static TextView text(Context context, String value, int sizeSp, int color) {
+    static TextView text(Context context, String value, int sizeSp, int color) {
         TextView view = new TextView(context);
         view.setText(value);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
