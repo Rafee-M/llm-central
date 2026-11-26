@@ -80,7 +80,7 @@ public final class LoginCookies {
         switch (providerId) {
             case "venice":
                 // [measured 2026-11-26, curl to Clerk's API] "__client" (Clerk's long-lived session) is set with
-                // Domain=clerk.venice.ai; venice.ai only holds the short-lived "__session" that it renews from it.
+                // Domain=clerk.venice.ai; venice.ai only gets "__client_uat" (measured) and the short "__session".
                 return new String[]{"https://clerk.venice.ai/"};
             case "lumo":
                 // [inference, not measured] Proton keeps its session cookies (AUTH-…, REFRESH-…) under /api/ paths.
