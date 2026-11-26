@@ -176,4 +176,22 @@ public class SwitcherModelTest {
         assertEquals(Arrays.asList("duck", "chatgpt", "acct_2", "acct_3"),
                 ids(SwitcherModel.inMenuOrder(ALL, true, false)));
     }
+
+    @Test
+    public void swipeGoesToTheNextOrPreviousRowAndStopsAtTheEnds() {
+        List<Account> rows = SwitcherModel.rows(ALL, loaded(), false, "chatgpt");
+        assertEquals("acct_2", SwitcherModel.neighbour(rows, "chatgpt", 1).id);
+        assertEquals("duck", SwitcherModel.neighbour(rows, "chatgpt", -1).id);
+        assertEquals(null, SwitcherModel.neighbour(rows, "duck", -1));     // first: no wrap-around
+        assertEquals(null, SwitcherModel.neighbour(rows, "acct_3", 1));    // last
+        assertEquals(null, SwitcherModel.neighbour(rows, "chatgpt", 0));
+        assertEquals(null, SwitcherModel.neighbour(rows, "gone", 1));      // not listed (e.g. just removed)
+    }
+
+    @Test
+    public void swipeFollowsTheMenusFilter() {
+        // "Active accounts" on: only loaded accounts (and the one on screen) are rows, so a swipe skips the others.
+        List<Account> rows = SwitcherModel.rows(ALL, loaded("duck", "acct_3"), true, "duck");
+        assertEquals("acct_3", SwitcherModel.neighbour(rows, "duck", 1).id);
+    }
 }
