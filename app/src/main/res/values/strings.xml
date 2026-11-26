@@ -15,7 +15,8 @@
     <string name="link_no_browser">No browser found to open this link.</string>
     <!-- Top bar (provider switcher) -->
     <string name="switch_provider">Switch account</string>
-    <!-- TalkBack actions on the account chip (= a swipe on the bar). -->
+    <!-- TalkBack actions on the account chip: a long-press opens Manage accounts; next/previous = a swipe on the bar. -->
+    <string name="manage_accounts">Manage accounts</string>
     <string name="next_account">Next account</string>
     <string name="previous_account">Previous account</string>
     <string name="open_settings">Settings</string>

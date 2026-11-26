@@ -1544,8 +1544,11 @@
             window.addEventListener('scroll', () => {
                 for (const bar of document.querySelectorAll('.appbar')) bar.classList.toggle('scrolled', window.scrollY > 4);
             }, { passive: true });
-            // Opened at a section (openSettings("<id>")): jump to it.
-            if (location.hash) {
+            // Opened at a section (openSettings("<id>")): jump to it. "#manage" (a long-press on the account chip,
+            // 2026-11-26) opens the Manage accounts screen itself; Back then returns to Settings, as after a tap on its row.
+            if (location.hash === '#manage') {
+                openSubView('manage');
+            } else if (location.hash) {
                 const target = document.getElementById(location.hash.slice(1));
                 if (target) target.scrollIntoView();
             }

@@ -572,12 +572,22 @@ public class MainActivity extends Activity {
         if (chip != null) {
             chip.setOnClickListener(v -> SwitcherPopup.show(v, accounts.all(), tabManager.current(),
                     ThemeManager.scheme(this), switcherHost));
-            // TalkBack: "Next account" / "Previous account" in the chip's actions menu, the same as a swipe.
+            // Long-press: Settings opened at Manage accounts (PROJECT.md R-SW-4; settings.html "#manage").
+            chip.setOnLongClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                openSettings("manage");
+                return true;
+            });
+            // TalkBack: "Next account" / "Previous account" in the chip's actions menu, the same as a swipe, and the
+            // long-press named "Manage accounts" (TalkBack reads "double-tap and hold to Manage accounts").
             chip.setAccessibilityDelegate(new View.AccessibilityDelegate() {
                 @Override
                 public void onInitializeAccessibilityNodeInfo(View host,
                                                               android.view.accessibility.AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                            android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK,
+                            getString(R.string.manage_accounts)));
                     info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
                             R.id.action_next_account, getString(R.string.next_account)));
                     info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
