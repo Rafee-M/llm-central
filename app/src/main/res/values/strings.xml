@@ -15,6 +15,9 @@
     <string name="link_no_browser">No browser found to open this link.</string>
     <!-- Top bar (provider switcher) -->
     <string name="switch_provider">Switch account</string>
+    <!-- TalkBack actions on the account chip (= a swipe on the bar). -->
+    <string name="next_account">Next account</string>
+    <string name="previous_account">Previous account</string>
     <string name="open_settings">Settings</string>
     <!-- Find in page: the top bar's search button and the find bar at the bottom (ui/FindBar). -->
     <string name="find_in_page">Find in page</string>

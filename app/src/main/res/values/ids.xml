@@ -11,4 +11,7 @@
     <item name="tag_load_failed" type="id" />
     <!-- web/SignInUserAgent: the user agent a tab or pop-up had before Google's sign-in page needed another one. -->
     <item name="tag_sign_in_ua" type="id" />
+    <!-- TalkBack actions on the account chip: the same as a swipe on the bar (ui/SwipeBar, MainActivity.setupTopBar). -->
+    <item name="action_next_account" type="id" />
+    <item name="action_previous_account" type="id" />
 </resources>
