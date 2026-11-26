@@ -1190,49 +1190,49 @@ public class MainActivity extends Activity {
                 return event.getPointerCount() > 1 || scaleGestureDetector.isInProgress();
             }
         });
-        // A long-press on a link opens the app's link menu (ui/LinkMenu); anything else keeps WebView's own
-        // long-press (text selection, images). See onTabLongPress.
-        webView.setOnLongClickListener(v -> onTabLongPress(webView, touchPoint[0], touchPoint[1]));
+        // A long-press on a link that leaves the site opens the app's link menu (ui/LinkMenu); anything else keeps
+        // WebView's own long-press (text selection, images, the site's own links). See onTabLongPress.
+        webView.setOnLongClickListener(v -> onTabLongPress(webView, provider, touchPoint[0], touchPoint[1]));
     }
 
     /**
      * A long-press in a tab. Chromium asks the WebView's long-click listener <i>before</i> the page sees the
      * long-press (Chromium {@code GestureListenerManagerImpl.filterTapOrPressEvent}): returning true takes it away from
-     * the page (no text selection there), false leaves everything as before. So only http(s) links are taken.
+     * the page (no text selection there), false leaves everything as before. So only links that leave the site take it
+     * (web/LinkCleaner.offersMenu: the ones a tap sends to the browser); the site's own links keep their long-press.
      * {@code getHitTestResult} says what is under the finger. Docs:
      * https://developer.android.com/reference/android/webkit/WebView#getHitTestResult()
      *
      * @return true if the link menu takes this long-press
      */
-    private boolean onTabLongPress(WebView tab, float x, float y) {
+    private boolean onTabLongPress(WebView tab, ProviderSpec provider, float x, float y) {
         WebView.HitTestResult hit = tab.getHitTestResult();
         if (hit == null || !isVisibleTab(tab)) {
             return false;
         }
+        String url;
         if (hit.getType() == WebView.HitTestResult.SRC_ANCHOR_TYPE) {
-            String url = hit.getExtra(); // the link's full address
-            if (!LinkCleaner.isMenuLink(url)) {
-                return false; // javascript:, blob:, data: … keep WebView's behaviour
-            }
-            showLinkMenu(tab, x, y, url);
-            return true;
-        }
-        if (hit.getType() == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
-            // A picture that is a link: getExtra() is the picture's address; the link's comes from
-            // requestFocusNodeHref, which hands it over in a message (its "url" field, the full address).
-            // (A message without a Runnable, so the handler's callback below receives it.)
-            Message message = new Handler(Looper.getMainLooper(), m -> {
-                String url = m.getData().getString("url");
-                if (LinkCleaner.isMenuLink(url)) {
-                    showLinkMenu(tab, x, y, url);
-                }
-                return true;
-            }).obtainMessage();
+            url = hit.getExtra(); // the link's full address
+        } else if (hit.getType() == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
+            // A picture that is a link: getExtra() is the picture's address. The link's comes from requestFocusNodeHref
+            // in its message's "url" field. WebView fills that field during the call, on this (main) thread, before it
+            // posts the message (Chromium WebViewChromium.requestFocusNodeHref → AwContents.requestFocusNodeHref), so
+            // it can be read at once and the decision made now. The posted message itself is ignored.
+            Message message = linkHrefHandler.obtainMessage();
             tab.requestFocusNodeHref(message);
-            return true;
+            url = message.getData().getString("url");
+        } else {
+            return false; // text, pictures, e-mail and phone numbers: WebView's own long-press
         }
-        return false;
+        if (!LinkCleaner.offersMenu(url, url == null ? null : Uri.parse(url).getHost(), provider)) {
+            return false; // the site's own link, or javascript:, blob:, data: …: unchanged
+        }
+        showLinkMenu(tab, x, y, url);
+        return true;
     }
+
+    /** Receives requestFocusNodeHref's message after onTabLongPress has already read it: nothing to do. */
+    private final Handler linkHrefHandler = new Handler(Looper.getMainLooper());
 
     /** Opens the link menu for {@code rawUrl}, cleaned of tracking parameters (web/LinkCleaner). */
     private void showLinkMenu(WebView tab, float x, float y, String rawUrl) {

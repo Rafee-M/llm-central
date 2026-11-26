@@ -5,9 +5,11 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
+import org.llmcentral.app.provider.ProviderSpec;
+
 /**
- * Removes tracking parameters from a link before the long-press menu ({@code ui/LinkMenu}) opens, copies or shares
- * it (roadmap card E, competitor.md I-2). Example: ChatGPT adds {@code ?utm_source=chatgpt.com} to every source it
+ * The long-press link menu's rules (roadmap card E, competitor.md I-2): which links get the menu ({@link #offersMenu})
+ * and how a link loses its tracking parameters before the menu ({@code ui/LinkMenu}) shows, opens, copies or shares it. Example: ChatGPT adds {@code ?utm_source=chatgpt.com} to every source it
  * cites; the site you open then learns where you came from.
  *
  * <p><b>What is removed:</b> only query parameters whose <i>name</i> is a known tracker: every {@code utm_…} and the
@@ -38,6 +40,18 @@ public final class LinkCleaner {
         String lower = url.toLowerCase(Locale.ROOT);
         int start = lower.startsWith("https://") ? 8 : lower.startsWith("http://") ? 7 : -1;
         return start > 0 && url.length() > start;
+    }
+
+    /**
+     * Whether a long-press on this link opens the app's menu (MainActivity.onTabLongPress): only web links that
+     * <b>leave</b> the site, i.e. the ones a tap sends to the browser ({@link ProviderSpec#loadsInApp} is false; the
+     * same rule as the tab's {@code shouldOverrideUrlLoading}). The site's own links keep their long-press, because a
+     * chat site may use it for its own menu (e.g. on its chat list).
+     *
+     * @param host the link's host ({@code Uri.getHost()}), or null if it has none
+     */
+    public static boolean offersMenu(String url, String host, ProviderSpec provider) {
+        return isMenuLink(url) && host != null && !host.isEmpty() && !provider.loadsInApp(host);
     }
 
     /** @return the link without tracking parameters; the same string if it has none (null stays null) */

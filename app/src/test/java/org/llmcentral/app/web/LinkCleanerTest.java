@@ -7,6 +7,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import org.llmcentral.app.provider.Providers;
 
 public class LinkCleanerTest {
 
@@ -46,5 +47,20 @@ public class LinkCleanerTest {
         assertFalse(LinkCleaner.isMenuLink("mailto:a@b.c"));
         assertFalse(LinkCleaner.isMenuLink("https://"));
         assertFalse(LinkCleaner.isMenuLink(null));
+    }
+
+    @Test
+    public void onlyLinksThatLeaveTheSiteGetTheMenu() {
+        // A source ChatGPT cites: a tap sends it to the browser, so the app's menu is offered.
+        assertTrue(LinkCleaner.offersMenu("https://example.com/a?utm_source=chatgpt.com", "example.com", Providers.CHATGPT));
+        // The site's own links (its chat list, its pages) and shared sign-in pages load in the tab: the long-press stays
+        // the site's (it may have its own menu there).
+        assertFalse(LinkCleaner.offersMenu("https://chatgpt.com/c/123", "chatgpt.com", Providers.CHATGPT));
+        assertFalse(LinkCleaner.offersMenu("https://auth.openai.com/x", "auth.openai.com", Providers.CHATGPT));
+        assertFalse(LinkCleaner.offersMenu("https://accounts.google.com/", "accounts.google.com", Providers.CLAUDE));
+        assertFalse(LinkCleaner.offersMenu("https://duckduckgo.com/?q=x", "duckduckgo.com", Providers.DUCK));
+        // Not a web link, or no host: never.
+        assertFalse(LinkCleaner.offersMenu("mailto:a@b.c", null, Providers.CHATGPT));
+        assertFalse(LinkCleaner.offersMenu("https://example.com/", null, Providers.CHATGPT));
     }
 }
