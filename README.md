@@ -6,7 +6,7 @@
   <p>
     <a href="../../releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="artwork/readme/get-github-dark.svg"><img alt="Get it on GitHub" src="artwork/readme/get-github-light.svg" height="60"></picture></a>
     <!-- Un-comment when the app is listed (and put the public repository's address into the Obtainium link):
-    <a href="https://f-droid.org/packages/org.llmcentral.app/"><picture><source media="(prefers-color-scheme: dark)" srcset="artwork/readme/get-fdroid-dark.svg"><img alt="Get it on F-Droid" src="artwork/readme/get-fdroid-light.svg" height="60"></picture></a>
+    <a href="https://f-droid.org/packages/org.rafee_m.llmcentral/"><picture><source media="(prefers-color-scheme: dark)" srcset="artwork/readme/get-fdroid-dark.svg"><img alt="Get it on F-Droid" src="artwork/readme/get-fdroid-light.svg" height="60"></picture></a>
     <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/OWNER/REPO"><picture><source media="(prefers-color-scheme: dark)" srcset="artwork/readme/get-obtainium-dark.svg"><img alt="Get it on Obtainium" src="artwork/readme/get-obtainium-light.svg" height="60"></picture></a>
     -->
   </p>
@@ -76,6 +76,7 @@ trackers. No analytics, no ads, no Google Play Services, and the whole APK is ab
   choose *Ask AI*. You decide which account each one opens.
 - **Downloads and uploads that just work**, including files the chat creates and files shared from other apps.
 - **Find in page**, desktop mode per account, user scripts for power users.
+- **Swipe the bar** to switch accounts, and **long-press a link** to open it in your browser, copy or share it, without trackers.
 - **Backup your setup**: export accounts, their order and every setting to a file, and import it on this or another
   phone (add to or replace your accounts). Optionally with your logins, in a file encrypted with a key the app makes.
 

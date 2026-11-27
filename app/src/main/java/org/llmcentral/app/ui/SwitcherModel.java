@@ -74,6 +74,26 @@ public final class SwitcherModel {
         return reversed;
     }
 
+    /**
+     * The account a swipe on the bar goes to ({@link BarSwipe}, PROJECT.md R-SW-4): the next or previous row of the
+     * account menu, in the menu's own list ({@link #rows}: same filter, hidden-but-loaded accounts at the end) and in
+     * the user's order (not {@link #inMenuOrder}'s drawing order: that only turns the menu around on screen).
+     *
+     * @param rows      {@link #rows} for the account on screen
+     * @param currentId the account on screen
+     * @param step      +1 = next, -1 = previous
+     * @return the account to show, or null at either end (no wrap-around) or if {@code currentId} isn't listed
+     */
+    public static Account neighbour(List<Account> rows, String currentId, int step) {
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).id.equals(currentId)) {
+                int next = i + step;
+                return step != 0 && next >= 0 && next < rows.size() ? rows.get(next) : null;
+            }
+        }
+        return null;
+    }
+
     /** The ✕ (unload) at the end of an account's row in the menu. */
     public enum UnloadButton {
         /** The account has no loaded tab: nothing to unload, no button. */

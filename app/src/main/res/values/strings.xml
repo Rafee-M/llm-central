@@ -8,8 +8,17 @@
     <string name="download_failed">The file couldn\'t be saved.</string>
     <string name="download_needs_newer_webview">Saving this file needs a newer Android System WebView (update it from the Play Store).</string>
     <string name="download_too_large">This file is too large to save (over about 75 MB).</string>
+    <!-- Long-press menu on a link (ui/LinkMenu); the link shown and used has its tracking parameters removed. -->
+    <string name="link_open_in_browser">Open in browser</string>
+    <string name="link_copy">Copy link</string>
+    <string name="link_share">Share link</string>
+    <string name="link_no_browser">No browser found to open this link.</string>
     <!-- Top bar (provider switcher) -->
     <string name="switch_provider">Switch account</string>
+    <!-- TalkBack actions on the account chip: a long-press opens Manage accounts; next/previous = a swipe on the bar. -->
+    <string name="manage_accounts">Manage accounts</string>
+    <string name="next_account">Next account</string>
+    <string name="previous_account">Previous account</string>
     <string name="open_settings">Settings</string>
     <!-- Find in page: the top bar's search button and the find bar at the bottom (ui/FindBar). -->
     <string name="find_in_page">Find in page</string>

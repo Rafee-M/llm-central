@@ -45,7 +45,7 @@ how a published APK can be rebuilt byte for byte.
 4. Check the JDK: **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK** = 17 or newer (the
    bundled *jbr* is fine).
 5. Pick the **app** run configuration and a phone (USB debugging on) or an emulator, then **Run ▶**. The debug build
-   installs as **"LLM Central (Debug)"** (`org.llmcentral.app.debug`), next to a released copy, never over it.
+   installs as **"LLM Central (Debug)"** (`org.rafee_m.llmcentral.debug`), next to a released copy, never over it.
 
 > **If Studio offers to upgrade the Android Gradle Plugin or Gradle, decline.** The versions are pinned on purpose:
 > F-Droid rebuilds the app from source and compares it byte for byte with the published APK, so a version change has

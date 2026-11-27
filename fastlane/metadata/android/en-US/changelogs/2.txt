@@ -1,0 +1,8 @@
+LLM Central 2.0: more AIs, less effort
+
+- 3 new AIs: Venice, Lumo and Brave Search (9 in one app)
+- Swipe the bar to jump between accounts; long-press your account name to manage them
+- Long-press a link in a chat to open, copy or share it, trackers stripped
+- Back up your whole setup, logins included, in one encrypted file
+- New-install intro: pick your AIs and their order in seconds
+- Calmer pages that save battery, and tighter tracker blocking

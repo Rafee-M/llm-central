@@ -42,7 +42,9 @@ import android.webkit.PermissionRequest;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.content.SharedPreferences;
+import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
 
 
 
@@ -61,6 +63,7 @@ import org.llmcentral.app.web.DesktopMode;
 import org.llmcentral.app.web.DuckLoading;
 import org.llmcentral.app.web.FileChooserTypes;
 import org.llmcentral.app.web.FindInPage;
+import org.llmcentral.app.web.LinkCleaner;
 import org.llmcentral.app.web.MicrophoneAccess;
 import org.llmcentral.app.web.DialogWebViewClient;
 import org.llmcentral.app.web.LoadErrors;
@@ -84,13 +87,16 @@ import org.llmcentral.app.provider.ProviderSpec;
 import org.llmcentral.app.provider.Providers;
 import org.llmcentral.app.ui.AboutWindow;
 import org.llmcentral.app.ui.BarPosition;
+import org.llmcentral.app.ui.BarSwipe;
 import org.llmcentral.app.ui.FindBar;
+import org.llmcentral.app.ui.LinkMenu;
 import org.llmcentral.app.ui.IntroWindow;
 import org.llmcentral.app.ui.ScriptsWindow;
 import org.llmcentral.app.ui.SettingsRestore;
 import org.llmcentral.app.ui.ProviderBadge;
 import org.llmcentral.app.ui.SwitcherModel;
 import org.llmcentral.app.ui.SwitcherPopup;
+import org.llmcentral.app.ui.SwipeBar;
 import org.llmcentral.app.ui.UnloadedPlaceholder;
 import org.llmcentral.app.debug.RequestLogHooks;
 import org.llmcentral.app.account.AccountsBridge;
@@ -116,6 +122,8 @@ public class MainActivity extends Activity {
     private ProgressBar progressBar;
     // The app's find-in-page bar (ui/FindBar), created the first time the search button needs it; null until then.
     private FindBar findBar;
+    // The long-press menu on a link (ui/LinkMenu) while it is open; closed on a tab switch and when the screen closes.
+    private android.widget.PopupWindow linkMenu;
     private ValueCallback<Uri[]> mUploadMessage;
     private final static int FILE_CHOOSER_REQUEST_CODE = 1;
     private final static int CAMERA_REQUEST_CODE = 2;
@@ -564,6 +572,52 @@ public class MainActivity extends Activity {
         if (chip != null) {
             chip.setOnClickListener(v -> SwitcherPopup.show(v, accounts.all(), tabManager.current(),
                     ThemeManager.scheme(this), switcherHost));
+            // Long-press: Settings opened at Manage accounts (PROJECT.md R-SW-4; settings.html "#manage").
+            chip.setOnLongClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                openSettings("manage");
+                return true;
+            });
+            // TalkBack: "Next account" / "Previous account" in the chip's actions menu, the same as a swipe, and the
+            // long-press named "Manage accounts" (TalkBack reads "double-tap and hold to Manage accounts").
+            chip.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host,
+                                                              android.view.accessibility.AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                            android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK,
+                            getString(R.string.manage_accounts)));
+                    info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                            R.id.action_next_account, getString(R.string.next_account)));
+                    info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                            R.id.action_previous_account, getString(R.string.previous_account)));
+                }
+
+                @Override
+                public boolean performAccessibilityAction(View host, int action, android.os.Bundle args) {
+                    if (action == R.id.action_next_account || action == R.id.action_previous_account) {
+                        return swipeAccount(action == R.id.action_next_account ? 1 : -1);
+                    }
+                    return super.performAccessibilityAction(host, action, args);
+                }
+            });
+        }
+        // A sideways slide on the bar shows the next / previous account (ui/SwipeBar; the setting is read per touch,
+        // so a change in Settings or in the other screen applies at once).
+        View bar = findViewById(R.id.topBar);
+        if (bar instanceof SwipeBar) {
+            ((SwipeBar) bar).setListener(new SwipeBar.Listener() {
+                @Override
+                public boolean swipeEnabled() {
+                    return BarSwipe.isOn(MainActivity.this);
+                }
+
+                @Override
+                public boolean onSwipe(int step) {
+                    return swipeAccount(step);
+                }
+            });
         }
         View settings = findViewById(R.id.settingsButton);
         if (settings != null) {
@@ -573,6 +627,27 @@ public class MainActivity extends Activity {
         if (find != null) {
             find.setOnClickListener(v -> openFindInPage());
         }
+    }
+
+    /**
+     * Shows the account next to the one on screen, in the account menu's list and order (its "Active accounts"
+     * filter too; ui/SwitcherModel.neighbour), exactly as picking it in the menu does.
+     *
+     * @param step +1 = next, -1 = previous
+     * @return false at the first / last account (no wrap-around)
+     */
+    private boolean swipeAccount(int step) {
+        if (tabManager == null) {
+            return false;
+        }
+        Account current = tabManager.current();
+        Account next = SwitcherModel.neighbour(SwitcherModel.rows(accounts.all(), tabManager::isLoaded,
+                switcherHost.activeOnly(), current.id), current.id, step);
+        if (next == null) {
+            return false;
+        }
+        switcherHost.pick(next);
+        return true;
     }
 
     /**
@@ -922,6 +997,7 @@ public class MainActivity extends Activity {
     /** Called by TabManager after an account's tab became visible (or was renamed). */
     private void onTabShown(Account account) {
         updateTopBar(account);
+        dismissLinkMenu(); // it belongs to the tab that was long-pressed
         if (findBar != null) {
             findBar.closeUnlessSearching(tabManager.currentWebView()); // the bar belongs to the tab it searched
         }
@@ -1105,9 +1181,15 @@ public class MainActivity extends Activity {
         });
         scaleGestureDetector.setQuickScaleEnabled(false);
 
+        // Where the finger went down last (px inside the tab): the long-press link menu opens there.
+        float[] touchPoint = new float[2];
         webView.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    touchPoint[0] = event.getX();
+                    touchPoint[1] = event.getY();
+                }
                 // duck.ai's image viewer, the desktop site, or the setting "Pinch zooms the page"
                 // (web/PageZoom): pinching zooms the page itself (WebView handles it) instead of
                 // changing the text size.
@@ -1118,7 +1200,113 @@ public class MainActivity extends Activity {
                 return event.getPointerCount() > 1 || scaleGestureDetector.isInProgress();
             }
         });
+        // A long-press on a link that leaves the site opens the app's link menu (ui/LinkMenu); anything else keeps
+        // WebView's own long-press (text selection, images, the site's own links). See onTabLongPress.
+        webView.setOnLongClickListener(v -> onTabLongPress(webView, provider, touchPoint[0], touchPoint[1]));
     }
+
+    /**
+     * A long-press in a tab. Chromium asks the WebView's long-click listener <i>before</i> the page sees the
+     * long-press (Chromium {@code GestureListenerManagerImpl.filterTapOrPressEvent}): returning true takes it away from
+     * the page (no text selection there), false leaves everything as before. So only links that leave the site take it
+     * (web/LinkCleaner.offersMenu: the ones a tap sends to the browser); the site's own links keep their long-press.
+     * {@code getHitTestResult} says what is under the finger. Docs:
+     * https://developer.android.com/reference/android/webkit/WebView#getHitTestResult()
+     *
+     * @return true if the link menu takes this long-press
+     */
+    private boolean onTabLongPress(WebView tab, ProviderSpec provider, float x, float y) {
+        WebView.HitTestResult hit = tab.getHitTestResult();
+        if (hit == null || !isVisibleTab(tab)) {
+            return false;
+        }
+        String url;
+        if (hit.getType() == WebView.HitTestResult.SRC_ANCHOR_TYPE) {
+            url = hit.getExtra(); // the link's full address
+        } else if (hit.getType() == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
+            // A picture that is a link: getExtra() is the picture's address. The link's comes from requestFocusNodeHref
+            // in its message's "url" field. WebView fills that field during the call, on this (main) thread, before it
+            // posts the message (Chromium WebViewChromium.requestFocusNodeHref → AwContents.requestFocusNodeHref), so
+            // it can be read at once and the decision made now. The posted message itself is ignored.
+            Message message = linkHrefHandler.obtainMessage();
+            tab.requestFocusNodeHref(message);
+            url = message.getData().getString("url");
+        } else {
+            return false; // text, pictures, e-mail and phone numbers: WebView's own long-press
+        }
+        if (!LinkCleaner.offersMenu(url, url == null ? null : Uri.parse(url).getHost(), provider)) {
+            return false; // the site's own link, or javascript:, blob:, data: …: unchanged
+        }
+        showLinkMenu(tab, x, y, url);
+        return true;
+    }
+
+    /** Receives requestFocusNodeHref's message after onTabLongPress has already read it: nothing to do. */
+    private final Handler linkHrefHandler = new Handler(Looper.getMainLooper());
+
+    /** Opens the link menu for {@code rawUrl}, cleaned of tracking parameters (web/LinkCleaner). */
+    private void showLinkMenu(WebView tab, float x, float y, String rawUrl) {
+        if (isFinishing() || !isVisibleTab(tab) || !tab.isAttachedToWindow()) {
+            return;
+        }
+        dismissLinkMenu();
+        // Chromium vibrates only for a long-press the page used; this one never reached the page.
+        tab.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        linkMenu = LinkMenu.show(tab, x, y, LinkCleaner.clean(rawUrl), ThemeManager.scheme(this), linkMenuHost);
+    }
+
+    private void dismissLinkMenu() {
+        if (linkMenu != null && linkMenu.isShowing()) {
+            linkMenu.dismiss();
+        }
+        linkMenu = null;
+    }
+
+    /** What the link menu's rows do. */
+    private final LinkMenu.Host linkMenuHost = new LinkMenu.Host() {
+        /**
+         * The user's browser, never another app or this one: a link to chatgpt.com could otherwise open the ChatGPT
+         * app, and a duck.ai link this app (it is registered for them). The "selector" picks the app that is the
+         * phone's browser (Intent docs, setSelector + CATEGORY_APP_BROWSER); if none says so, the plain web-link
+         * intent, as a tap on a link to another site uses.
+         * https://developer.android.com/reference/android/content/Intent#setSelector(android.content.Intent)
+         */
+        @Override
+        public void openInBrowser(String url) {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE);
+            intent.setSelector(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER));
+            try {
+                startActivity(intent);
+                return;
+            } catch (android.content.ActivityNotFoundException e) {
+                intent.setSelector(null); // no app calls itself the browser: any app for web links
+            }
+            try {
+                startActivity(intent);
+            } catch (android.content.ActivityNotFoundException e) {
+                Toast.makeText(MainActivity.this, R.string.link_no_browser, Toast.LENGTH_SHORT).show();
+            }
+        }
+
+        @Override
+        public void copy(String url) {
+            copyToClipboard(url); // the same copy (and message) as duck.ai's copy button
+        }
+
+        /** Android's share sheet with the address as text; this app's own "Ask" entry is left out of it. */
+        @Override
+        public void share(String url) {
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url);
+            Intent chooser = Intent.createChooser(send, null);
+            chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new android.content.ComponentName[]{
+                    new android.content.ComponentName(MainActivity.this, AskActivity.class)});
+            try {
+                startActivity(chooser);
+            } catch (android.content.ActivityNotFoundException e) {
+                Log.w(TAG, "No share sheet");
+            }
+        }
+    };
 
     /**
      * What a page may ask the app to do, through its message bridge (web/AppBridge checks every
@@ -1244,6 +1432,7 @@ public class MainActivity extends Activity {
                         obj.put("max_live_tabs", prefs.getInt(PREF_MAX_LIVE_TABS, 3));
                         obj.put("offline_chats", OfflineChats.isEnabled(MainActivity.this));
                         obj.put(PageZoom.PREF, PageZoom.isOn(prefs));
+                        obj.put(BarSwipe.PREF, BarSwipe.isOn(MainActivity.this));
                         obj.put(TrackerBlocking.PREF, TrackerBlocking.isEnabled(MainActivity.this));
                         obj.put(ThirdPartyCookies.PREF, ThirdPartyCookies.isOn(MainActivity.this));
                         obj.put("text_zoom", prefs.getInt("text_zoom", 100));
@@ -1258,6 +1447,12 @@ public class MainActivity extends Activity {
                 public void setPinchZoomPage(boolean on) {
                     PageZoom.setOn(getSharedPreferences("duck_assist_prefs", MODE_PRIVATE), on);
                     runOnUiThread(MainActivity.this::syncPageZoom);
+                }
+
+                /** Settings → Behaviour → "Swipe to switch accounts" (ui/BarSwipe): the bar reads it at the next touch. */
+                @JavascriptInterface
+                public void setSwipeSwitchAccounts(boolean on) {
+                    BarSwipe.setOn(MainActivity.this, on);
                 }
 
                 /**
@@ -3131,6 +3326,7 @@ public class MainActivity extends Activity {
         if (promptDialog != null && promptDialog.isShowing()) {
             promptDialog.dismiss();
         }
+        dismissLinkMenu();
         if (tabManager != null) {
             tabManager.destroyAccountTabs();
         }
