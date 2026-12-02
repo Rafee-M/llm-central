@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.function.IntConsumer;
 
 import org.json.JSONObject;
 
@@ -49,6 +50,12 @@ public final class StorageBridge {
          * {@code acct_<id>} → the account's name, {@link StorageReport#DEFAULT_FOLDER} → the default container's text.
          */
         Map<String, String> profileLabels();
+
+        /**
+         * Main thread: "Delete site data, keep logins" ({@link SiteDataCleaner}); {@code done} gets the number of
+         * accounts cleaned, on the main thread.
+         */
+        void deleteSiteData(IntConsumer done);
     }
 
     private final Context context;
@@ -90,6 +97,27 @@ public final class StorageBridge {
                         "window.onStorageReport && onStorageReport(" + JSONObject.quote(json) + ")"));
             });
         });
+    }
+
+    /** @return true if this phone's WebView can delete site data and keep the logins ({@link SiteDataCleaner}) */
+    @JavascriptInterface
+    public boolean canDeleteSiteData() {
+        return SiteDataCleaner.isSupported();
+    }
+
+    /**
+     * Deletes every account's site data except its login cookies (never duck.ai); the page gets
+     * {@code onSiteDataDeleted(accounts)}, then fresh sizes.
+     */
+    @JavascriptInterface
+    public void deleteSiteData() {
+        host.runOnUiThread(() -> host.deleteSiteData(count -> {
+            host.sendToPage("window.onSiteDataDeleted && onSiteDataDeleted(" + count + ")");
+            main.postDelayed(() -> {
+                measureCache();
+                measureStorage();
+            }, MEASURE_AFTER_CLEAR_MS);
+        }));
     }
 
     /** @return the file's text, or null if it can't be read (WebView not started yet, or another layout) */

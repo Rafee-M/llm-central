@@ -476,6 +476,12 @@
                     <div class="text"><div class="title">Clear cache</div>
                         <div class="sub" id="cacheSize">Website files and temporary files</div></div>
                 </button>
+                <!-- Each account's site data except its login cookies; never duck.ai (storage/SiteDataCleaner, 2026-12-02). -->
+                <button type="button" class="row clickable" id="siteDataRow" onclick="confirmDeleteSiteData()">
+                    <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zm2.46-7.12 1.41-1.41L12 12.59l2.12-2.12 1.41 1.41L13.41 14l2.12 2.12-1.41 1.41L12 15.41l-2.12 2.12-1.41-1.41L10.59 14l-2.13-2.12zM15.5 4l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                    <div class="text"><div class="title">Delete site data, keep logins</div>
+                        <div class="sub">What the chat sites stored on this phone, for every account but duck.ai</div></div>
+                </button>
                 <button type="button" class="row clickable" onclick="openScriptsManager()">
                     <svg viewBox="0 0 24 24"><path d="M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
                     <div class="text"><div class="title">User scripts</div>
@@ -1326,8 +1332,37 @@
                         + 'download are saved in the phone’s Downloads folder and are not counted.'),
                     el('ul', { class: 'sizes' }, ...lines),
                     el('p', {}, 'Site data = each account’s logins (cookies) plus what the website saved itself '
-                        + '(its storage and offline files). Android’s “Clear cache” never touches it.')),
+                        + '(its storage and offline files). Android’s “Clear cache” never touches it; '
+                        + '“Delete site data, keep logins” empties it for every account but duck.ai.')),
                 [{ label: 'Close', onclick: closeOverlay }]);
+        }
+        // ------------------------------------------------------------ Delete site data (AndroidStorage.deleteSiteData)
+        let deletingSiteData = false;
+        window.onSiteDataDeleted = function (accounts) {
+            deletingSiteData = false;
+            snack(accounts > 0 ? 'Site data deleted for ' + accounts + (accounts === 1 ? ' account.' : ' accounts.')
+                : 'No account has site data yet.');
+        };
+        function confirmDeleteSiteData() {
+            if (!STORE || !STORE.deleteSiteData || deletingSiteData) return;
+            dialog('Delete site data?',
+                el('div', {},
+                    el('p', {}, 'For every account except duck.ai, this deletes what the chat sites stored on this phone '
+                        + '(their storage, offline files and cache) and keeps the login cookies, so you normally stay '
+                        + 'signed in.'),
+                    el('ul', {},
+                        el('li', {}, 'Chats a site keeps only on this phone are lost (for example Venice’s).'),
+                        el('li', {}, 'A site that keeps its sign-in outside cookies asks you to sign in again.'),
+                        el('li', {}, 'Site settings such as theme or language may go back to their defaults.'),
+                        el('li', {}, 'duck.ai is not touched: its chats are kept there.')),
+                    el('p', {}, 'Open chats reload. This can’t be undone.')),
+                [{ label: 'Cancel', onclick: closeOverlay },
+                 { label: 'Delete', danger: true, onclick: () => {
+                     closeOverlay();
+                     deletingSiteData = true;
+                     snack('Deleting site data…');
+                     STORE.deleteSiteData();
+                 } }]);
         }
         function confirmClearCache() {
             if (!STORE) return;
@@ -1540,6 +1575,8 @@
             loadAccounts();
             if (STORE) STORE.measureCache(); else document.getElementById('clearCacheRow').hidden = true;
             if (STORE && STORE.measureStorage) STORE.measureStorage(); else document.getElementById('storageRow').hidden = true;
+            // Needs a WebView with containers and cookie details (storage/SiteDataCleaner.isSupported).
+            document.getElementById('siteDataRow').hidden = !(STORE && STORE.canDeleteSiteData && STORE.canDeleteSiteData());
             loadAppearance();
             syncMutualExclusivity();
 

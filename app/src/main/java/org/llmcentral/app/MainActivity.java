@@ -54,6 +54,7 @@ import org.llmcentral.app.storage.AppCache;
 import org.llmcentral.app.storage.BackupImages;
 import org.llmcentral.app.storage.OfflineChats;
 import org.llmcentral.app.storage.StorageBridge;
+import org.llmcentral.app.storage.SiteDataCleaner;
 import org.llmcentral.app.storage.StorageReport;
 import org.llmcentral.app.storage.SharedFileQueue;
 import org.llmcentral.app.storage.SharedFiles;
@@ -732,6 +733,48 @@ public class MainActivity extends Activity {
                     }
                 }
                 return labels;
+            }
+
+            @Override
+            public void deleteSiteData(java.util.function.IntConsumer done) {
+                Account shown = tabManager.current();
+                SiteDataCleaner.run(MainActivity.this, new SiteDataCleaner.Host() {
+                    @Override
+                    public java.util.List<Account> accounts() {
+                        return accounts.all();
+                    }
+
+                    @Override
+                    public void closeTabs(java.util.List<Account> cleaned) {
+                        // The other screen closes its tabs of these accounts when it comes back (account/SignOuts),
+                        // as after a sign-out: its pages would otherwise keep the old site data in memory.
+                        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+                        String signOuts = prefs.getString(SignOuts.PREF, null);
+                        long now = System.currentTimeMillis();
+                        for (Account a : cleaned) {
+                            signOuts = SignOuts.record(signOuts, a.id, now);
+                            tabManager.closeAccount(a.id);
+                        }
+                        prefs.edit().putString(SignOuts.PREF, signOuts).apply();
+                        // This screen closed them itself: don't close them again for the note above.
+                        signOutsSeenAt = Math.max(signOutsSeenAt, now);
+                    }
+
+                    @Override
+                    public void cleaned(int count) {
+                        if (isFinishing() || isDestroyed()) {
+                            done.accept(count);
+                            return;
+                        }
+                        // Closing the tab on screen showed duck.ai; go back to the account that was there (it
+                        // loads fresh, under Settings).
+                        Account back = accounts.find(shown.id);
+                        if (back != null && !back.id.equals(tabManager.current().id)) {
+                            tabManager.show(back);
+                        }
+                        done.accept(count);
+                    }
+                });
             }
         };
     }
