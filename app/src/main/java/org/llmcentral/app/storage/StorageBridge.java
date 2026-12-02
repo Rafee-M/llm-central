@@ -5,16 +5,26 @@ import android.os.Handler;
 import android.os.Looper;
 import android.webkit.JavascriptInterface;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
+
+import org.json.JSONObject;
 
 /**
  * What the Settings page's "Clear cache" row (Data &amp; tools) can ask the app to do (round 6).
  * Added to the settings WebView as {@code AndroidStorage} (a local page only; see AccountsBridge for
  * how these bridges work).
  *
- * <p>Both methods return at once and answer later by calling {@code window.onCacheSize(bytes)} in the
- * page: measuring walks through thousands of cache files, which must not freeze the page.</p>
+ * <p>The methods return at once and answer later by calling {@code window.onCacheSize(bytes)} or
+ * {@code window.onStorageReport(json)} in the page: measuring walks through thousands of files, which must not
+ * freeze the page.</p>
  */
 public final class StorageBridge {
 
@@ -33,6 +43,12 @@ public final class StorageBridge {
 
         /** Main thread: run a line of JavaScript in the settings page. */
         void sendToPage(String script);
+
+        /**
+         * Main thread: profile name → what Settings calls it, for "Storage used" ({@link StorageReport#labelFolders}):
+         * {@code acct_<id>} → the account's name, {@link StorageReport#DEFAULT_FOLDER} → the default container's text.
+         */
+        Map<String, String> profileLabels();
     }
 
     private final Context context;
@@ -56,6 +72,45 @@ public final class StorageBridge {
     }
 
     /**
+     * Measures where the app's storage goes (Settings → "Storage used", {@link StorageReport}); the page gets
+     * {@code onStorageReport(jsonText)}. Labels are read on the main thread (the account list lives there), the
+     * folders are walked in the background.
+     */
+    @JavascriptInterface
+    public void measureStorage() {
+        host.runOnUiThread(() -> {
+            Map<String, String> labels = host.profileLabels();
+            background.execute(() -> {
+                File data = context.getDataDir();
+                String prefStore = readText(new File(new File(data, StorageReport.WEBVIEW_DIR), StorageReport.PREF_STORE));
+                Map<String, String> folders = StorageReport.labelFolders(StorageReport.profileFolders(prefStore), labels);
+                String json = StorageReport.measure(data,
+                        Arrays.asList(context.getCacheDir(), context.getExternalCacheDir()), folders).toJson();
+                host.runOnUiThread(() -> host.sendToPage(
+                        "window.onStorageReport && onStorageReport(" + JSONObject.quote(json) + ")"));
+            });
+        });
+    }
+
+    /** @return the file's text, or null if it can't be read (WebView not started yet, or another layout) */
+    private static String readText(File file) {
+        if (file.length() > 1024 * 1024) {
+            return null; // the real file is a few KB
+        }
+        // (java.nio.file.Files needs Android 8; minSdk is 7.0.)
+        try (InputStream in = new FileInputStream(file)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int n; (n = in.read(buffer)) > 0; ) {
+                out.write(buffer, 0, n);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
      * Clears every account's website cache and the app's temporary files. Logins, accounts,
      * settings and saved chats are not touched. The page gets the new size afterwards.
      */
@@ -63,7 +118,10 @@ public final class StorageBridge {
     public void clearCache() {
         host.runOnUiThread(() -> {
             clearAll(context, background, host);
-            main.postDelayed(this::measureCache, MEASURE_AFTER_CLEAR_MS);
+            main.postDelayed(() -> {
+                measureCache();
+                measureStorage();
+            }, MEASURE_AFTER_CLEAR_MS);
         });
     }
 

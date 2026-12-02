@@ -78,6 +78,9 @@
 
         /* ---------- List groups (Android 16 style: rounded group, small gaps) ---------- */
         .group { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+        /* The hidden attribute must win over the display rules below (.row is flex): without this, row.hidden = true
+           did nothing (found 2026-12-02 by the "Storage used" page check). */
+        [hidden] { display: none !important; }
         .row {
             position: relative; overflow: hidden;
             display: flex; align-items: center; gap: 16px;
@@ -219,6 +222,10 @@
         .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
         .dialog ul { margin: 0 0 8px; padding-inline-start: 20px; font-size: 14px; color: var(--md-on-surface-variant); }
         .dialog li { margin-bottom: 8px; overflow-wrap: anywhere; }
+        /* "Storage used": one line per part, its size at the end (storage/StorageReport). */
+        .dialog ul.sizes { list-style: none; padding: 0; }
+        .dialog ul.sizes li { display: flex; gap: 12px; justify-content: space-between; }
+        .dialog ul.sizes li span:last-child { flex: none; color: var(--md-on-surface); font-variant-numeric: tabular-nums; }
         .sheet {
             width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto;
             background: var(--md-surface-container-low); border-radius: 28px 28px 0 0;
@@ -456,6 +463,12 @@
                     <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/></svg>
                     <div class="text"><div class="title">Saved chats</div>
                         <div class="sub">duck.ai chats saved on this phone, readable offline (duck.ai only)</div></div>
+                </button>
+                <!-- Where the app's space goes: cache, each account's site data, WebView, app data (storage/StorageReport). -->
+                <button type="button" class="row clickable" id="storageRow" onclick="openStorageDetails()">
+                    <svg viewBox="0 0 24 24"><path d="M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z"/></svg>
+                    <div class="text"><div class="title">Storage used</div>
+                        <div class="sub" id="storageTotal">What the app keeps on this phone</div></div>
                 </button>
                 <!-- Website files and temporary files; logins stay (storage/StorageBridge, round 6). -->
                 <button type="button" class="row clickable" id="clearCacheRow" onclick="confirmClearCache()">
@@ -1278,6 +1291,44 @@
                 snack('Cache cleared. Now ' + formatBytes(bytes) + '.');
             }
         };
+        // ------------------------------------------------------------ Storage used (AndroidStorage.measureStorage)
+        let storageReport = null;
+        let storageDialogWanted = false;
+        // Called by the app (StorageBridge) with storage/StorageReport's JSON, as text.
+        window.onStorageReport = function (text) {
+            const report = parse(text);
+            if (typeof report.total !== 'number') { // couldn't be measured: say so instead of "Measuring…" forever
+                if (!storageReport) document.getElementById('storageTotal').textContent = 'Couldn’t measure. Tap to try again';
+                storageDialogWanted = false;
+                return;
+            }
+            storageReport = report;
+            document.getElementById('storageTotal').textContent = formatBytes(storageReport.total) + ' in all · tap for details';
+            if (storageDialogWanted) { storageDialogWanted = false; showStorageDetails(); }
+        };
+        function openStorageDetails() {
+            if (!STORE || !STORE.measureStorage) return;
+            if (storageReport) showStorageDetails();
+            else { storageDialogWanted = true; document.getElementById('storageTotal').textContent = 'Measuring…'; }
+            STORE.measureStorage(); // fresh numbers (also for the row) even if the old ones are shown now
+        }
+        function showStorageDetails() {
+            const r = storageReport;
+            const line = (label, bytes) => el('li', {}, el('span', {}, label), el('span', {}, formatBytes(bytes)));
+            const lines = [line('Cache (Clear cache empties it)', r.cache)];
+            for (const site of (r.sites || [])) lines.push(line('Site data · ' + site.label, site.bytes));
+            if (r.webview > 0) lines.push(line('WebView’s own files', r.webview));
+            if (r.app > 0) lines.push(line('Settings and saved chats', r.app));
+            if (r.other > 0) lines.push(line('Other (Android’s compiled code)', r.other));
+            dialog('Storage used',
+                el('div', {},
+                    el('p', {}, 'Everything LLM Central keeps on this phone: ' + formatBytes(r.total) + '. Files you '
+                        + 'download are saved in the phone’s Downloads folder and are not counted.'),
+                    el('ul', { class: 'sizes' }, ...lines),
+                    el('p', {}, 'Site data = each account’s logins (cookies) plus what the website saved itself '
+                        + '(its storage and offline files). Android’s “Clear cache” never touches it.')),
+                [{ label: 'Close', onclick: closeOverlay }]);
+        }
         function confirmClearCache() {
             if (!STORE) return;
             dialog('Clear the cache?',
@@ -1488,6 +1539,7 @@
             loadSettings();
             loadAccounts();
             if (STORE) STORE.measureCache(); else document.getElementById('clearCacheRow').hidden = true;
+            if (STORE && STORE.measureStorage) STORE.measureStorage(); else document.getElementById('storageRow').hidden = true;
             loadAppearance();
             syncMutualExclusivity();
 

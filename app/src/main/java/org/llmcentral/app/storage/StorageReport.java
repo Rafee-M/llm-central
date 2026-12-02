@@ -176,6 +176,30 @@ public final class StorageReport {
         return out;
     }
 
+    /**
+     * @param folders       folder → profile name ({@link #profileFolders})
+     * @param profileLabels profile name → what to show ("acct_claude" → "Claude"; {@link #DEFAULT_FOLDER} → the
+     *                      default container's text)
+     * @return folder → label: the account's name; "Removed account" for an {@code acct_} container whose account is
+     *         gone (web/Profiles.cleanUp deletes it at the next start); else the profile's own name
+     */
+    public static Map<String, String> labelFolders(Map<String, String> folders, Map<String, String> profileLabels) {
+        Map<String, String> out = new HashMap<>();
+        for (Map.Entry<String, String> e : folders.entrySet()) {
+            String profile = e.getValue();
+            String label = profileLabels.get(profile);
+            if (label == null) {
+                label = profile.startsWith("acct_") ? "Removed account" : profile;
+            }
+            out.put(e.getKey(), label);
+        }
+        String defaultLabel = profileLabels.get(DEFAULT_FOLDER);
+        if (defaultLabel != null && !out.containsKey(DEFAULT_FOLDER)) {
+            out.put(DEFAULT_FOLDER, defaultLabel);
+        }
+        return out;
+    }
+
     private static void collect(Object node, Map<String, String> out, int depth) {
         if (depth > 8) {
             return; // the real file is shallow; a guard against odd input

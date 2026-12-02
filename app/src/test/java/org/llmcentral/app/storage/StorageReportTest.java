@@ -101,6 +101,26 @@ public class StorageReportTest {
     }
 
     @Test
+    public void foldersGetTheirAccountsNamesAndLeftoversSayRemoved() {
+        Map<String, String> folders = new HashMap<>();
+        folders.put("Default", "Default");
+        folders.put("Profile 1", "acct_claude");
+        folders.put("Profile 2", "acct_gone");
+        folders.put("Profile 3", "someone_else");
+        Map<String, String> accounts = new HashMap<>();
+        accounts.put("Default", "duck.ai and the app's own pages");
+        accounts.put("acct_claude", "Claude");
+        Map<String, String> labels = StorageReport.labelFolders(folders, accounts);
+        assertEquals("duck.ai and the app's own pages", labels.get("Default"));
+        assertEquals("Claude", labels.get("Profile 1"));
+        assertEquals("Removed account", labels.get("Profile 2")); // deleted at the next start (web/Profiles.cleanUp)
+        assertEquals("someone_else", labels.get("Profile 3")); // not ours: its profile name says more than the folder
+        // pref_store unreadable: the default folder is still named
+        assertEquals("duck.ai and the app's own pages",
+                StorageReport.labelFolders(Collections.emptyMap(), accounts).get("Default"));
+    }
+
+    @Test
     public void jsonForThePageHasEveryGroup() throws Exception {
         File data = tmp.newFolder("data");
         write(new File(data, "app_webview/Profile 1/Cookies"), 70);

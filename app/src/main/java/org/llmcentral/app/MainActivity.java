@@ -54,6 +54,7 @@ import org.llmcentral.app.storage.AppCache;
 import org.llmcentral.app.storage.BackupImages;
 import org.llmcentral.app.storage.OfflineChats;
 import org.llmcentral.app.storage.StorageBridge;
+import org.llmcentral.app.storage.StorageReport;
 import org.llmcentral.app.storage.SharedFileQueue;
 import org.llmcentral.app.storage.SharedFiles;
 import org.llmcentral.app.storage.ImagePdf;
@@ -714,6 +715,23 @@ public class MainActivity extends Activity {
                 if (page != null) {
                     page.evaluateJavascript(script, null);
                 }
+            }
+
+            @Override
+            public java.util.Map<String, String> profileLabels() {
+                java.util.Map<String, String> labels = new java.util.HashMap<>();
+                // WebView's default container: duck.ai and the app's own pages; on a WebView without containers,
+                // every account (web/Profiles).
+                labels.put(StorageReport.DEFAULT_FOLDER, Profiles.isSupported()
+                        ? "duck.ai and the app's own pages" : "All accounts (this WebView has no containers)");
+                for (Account a : accounts.all()) {
+                    String profile = a.profileName();
+                    if (profile != null) {
+                        ProviderSpec p = Providers.byId(a.providerId);
+                        labels.put(profile, a.name.equals(p.displayName) ? a.name : a.name + " (" + p.displayName + ")");
+                    }
+                }
+                return labels;
             }
         };
     }
