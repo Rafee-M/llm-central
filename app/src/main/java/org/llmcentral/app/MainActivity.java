@@ -542,24 +542,41 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * "Get started": providers switched off lose their first account (none of them was opened yet), the dragged order
-     * becomes Manage accounts' provider order, and the intro is done. duck.ai always stays (account/FirstStart).
+     * "Get started" (account/FirstStart decides; 2026-12-11): providers switched off lose their first account (none of
+     * them was opened yet), duck.ai switched off is hidden (never removed), the dragged order becomes the account menu's
+     * and Manage accounts' order, and the chosen main AI becomes the account of the assistant gesture and of Share /
+     * "Ask AI" (Settings → Assistant &amp; sharing can change each later). The start screen stays "where I left off"
+     * unless the user switched that off; then it is the main AI too. The main AI is shown at once.
      */
     private void applyIntroChoice(String choiceJson) {
         SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
         FirstStart.Choice choice = FirstStart.parse(choiceJson);
         SharedPreferences.Editor edit = prefs.edit();
+        Account main = null;
         if (choice != null) {
-            FirstStart.keepProviders(accounts, choice.enabled);
+            main = FirstStart.apply(accounts, choice);
             if (choice.order != null) {
                 edit.putString(ProviderOrder.PREF, ProviderOrder.toJson(choice.order));
+            }
+            edit.putString(DefaultAccounts.PREF_ASSISTANT, main.id)
+                    .putString(DefaultAccounts.PREF_SHARE, main.id);
+            if (choice.startOnMain) {
+                edit.putString(DefaultAccounts.PREF_LAUNCH, main.id);
             }
         }
         edit.putString(AccountStore.PREF_KEY, accounts.toJson()) // saved now, so both screens see the same list
                 .putBoolean(FirstStart.PREF_DONE, true)
                 .apply();
         if (tabManager != null) {
-            tabManager.updateAccounts(accounts); // menu and top bar follow; the account on screen is duck.ai
+            tabManager.updateAccounts(accounts); // menu and top bar follow
+            if (main != null && !main.id.equals(tabManager.current().id)) {
+                tabManager.show(main);
+            }
+            if (choice != null && !choice.enabled.contains(Providers.DUCK_ID)) {
+                // duck.ai switched off: its page was loaded behind the intro (handleIntent at start); free it, as the
+                // account menu's ✕ does. Hidden, it isn't loaded again unless the user shows it.
+                switcherHost.unload(Providers.DUCK_ID);
+            }
         }
     }
 
