@@ -50,7 +50,8 @@ for (const scheme of ['light', 'dark']) {
   // Switch everything off: the last one that is on stays on (locked) and the note says why.
   for (const id of ALL) await p.click(`#list [data-id="${id}"] .switch`, { force: true });
   const allOff = { on: (await rows()).filter(r => r.on).map(r => r.id).join(), locked: (await rows()).filter(r => r.locked).map(r => r.id).join(),
-    note: await p.evaluate(() => !document.getElementById('lastOn').hidden) };
+    note: await p.evaluate(() => !document.getElementById('lastOn').hidden),
+    described: await p.evaluate(() => document.querySelector('#list [data-id="brave"] input').getAttribute('aria-describedby')) };
   // Back on: duck.ai, Claude, Gemini, Lumo (brave stayed on as the last one: switch it off again, it unlocks)
   for (const id of ['duck', 'claude', 'gemini', 'lumo', 'brave']) await p.click(`#list [data-id="${id}"] .switch`, { force: true });
   const unlocked = { locked: (await rows()).filter(r => r.locked).length, note: await p.evaluate(() => !document.getElementById('lastOn').hidden) };
@@ -100,7 +101,7 @@ const ok = still && Object.values(results).every(x =>
   && x.page2.visible && x.page2.title === 'Choose your providers'
   && x.page2.rows.map(r => r.id).join() === ALL.join() && x.page2.rows.every(r => r.logo && r.on && r.handle && !r.locked)
   && !x.page2.rows[0].sub.includes('Always')
-  && x.allOff.on === 'brave' && x.allOff.locked === 'brave' && x.allOff.note
+  && x.allOff.on === 'brave' && x.allOff.locked === 'brave' && x.allOff.note && x.allOff.described === 'lastOn'
   && x.unlocked.locked === 0 && !x.unlocked.note
   && x.page3.visible && x.page3.title === 'Your main AI' && x.page3.group === 'radiogroup'
   && x.page3.options === 'duck*,claude,lumo,gemini' && x.page3.resume === true
