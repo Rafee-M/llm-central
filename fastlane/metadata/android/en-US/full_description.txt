@@ -10,6 +10,7 @@ LLM Central puts multiple AI chat websites in one small app: duck.ai, ChatGPT, C
 <li><b>Prompt pre-fill</b>: shared text lands in the chosen chat's message box along with your pre-defined instructions.</li>
 <li><b>Gestures</b>: swipe the bar to change account, long-press the account to manage it, long-press a link to open, copy or share it without trackers.</li>
 <li><b>Backup</b>: export your setup, optionally with your logins in an encrypted file, and import it on any phone.</li>
+<li><b>Storage</b>: see how much each account keeps on your phone, and delete site data while keeping your logins.</li>
 <li><b>Site toggles</b> for desktop mode, fullscreen, clear cache.</li>
 <li><b>duck.ai extras</b>: voice chat from the assistant gesture and offline reading of your saved chats (more providers planned).</li>
 <li><b>User scripts</b> per website (CSS is planned).</li>
