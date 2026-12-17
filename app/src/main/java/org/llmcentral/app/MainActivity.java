@@ -54,6 +54,8 @@ import org.llmcentral.app.storage.AppCache;
 import org.llmcentral.app.storage.BackupImages;
 import org.llmcentral.app.storage.OfflineChats;
 import org.llmcentral.app.storage.StorageBridge;
+import org.llmcentral.app.storage.SiteDataCleaner;
+import org.llmcentral.app.storage.StorageReport;
 import org.llmcentral.app.storage.SharedFileQueue;
 import org.llmcentral.app.storage.SharedFiles;
 import org.llmcentral.app.storage.ImagePdf;
@@ -540,24 +542,41 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * "Get started": providers switched off lose their first account (none of them was opened yet), the dragged order
-     * becomes Manage accounts' provider order, and the intro is done. duck.ai always stays (account/FirstStart).
+     * "Get started" (account/FirstStart decides; 2026-12-11): providers switched off lose their first account (none of
+     * them was opened yet), duck.ai switched off is hidden (never removed), the dragged order becomes the account menu's
+     * and Manage accounts' order, and the chosen main AI becomes the account of the assistant gesture and of Share /
+     * "Ask AI" (Settings → Assistant &amp; sharing can change each later). The start screen stays "where I left off"
+     * unless the user switched that off; then it is the main AI too. The main AI is shown at once.
      */
     private void applyIntroChoice(String choiceJson) {
         SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
         FirstStart.Choice choice = FirstStart.parse(choiceJson);
         SharedPreferences.Editor edit = prefs.edit();
+        Account main = null;
         if (choice != null) {
-            FirstStart.keepProviders(accounts, choice.enabled);
+            main = FirstStart.apply(accounts, choice);
             if (choice.order != null) {
                 edit.putString(ProviderOrder.PREF, ProviderOrder.toJson(choice.order));
+            }
+            edit.putString(DefaultAccounts.PREF_ASSISTANT, main.id)
+                    .putString(DefaultAccounts.PREF_SHARE, main.id);
+            if (choice.startOnMain) {
+                edit.putString(DefaultAccounts.PREF_LAUNCH, main.id);
             }
         }
         edit.putString(AccountStore.PREF_KEY, accounts.toJson()) // saved now, so both screens see the same list
                 .putBoolean(FirstStart.PREF_DONE, true)
                 .apply();
         if (tabManager != null) {
-            tabManager.updateAccounts(accounts); // menu and top bar follow; the account on screen is duck.ai
+            tabManager.updateAccounts(accounts); // menu and top bar follow
+            if (main != null && !main.id.equals(tabManager.current().id)) {
+                tabManager.show(main);
+            }
+            if (choice != null && !choice.enabled.contains(Providers.DUCK_ID)) {
+                // duck.ai switched off: its page was loaded behind the intro (handleIntent at start); free it, as the
+                // account menu's ✕ does. Hidden, it isn't loaded again unless the user shows it.
+                switcherHost.unload(Providers.DUCK_ID);
+            }
         }
     }
 
@@ -714,6 +733,65 @@ public class MainActivity extends Activity {
                 if (page != null) {
                     page.evaluateJavascript(script, null);
                 }
+            }
+
+            @Override
+            public java.util.Map<String, String> profileLabels() {
+                java.util.Map<String, String> labels = new java.util.HashMap<>();
+                // WebView's default container: duck.ai and the app's own pages; on a WebView without containers,
+                // every account (web/Profiles).
+                labels.put(StorageReport.DEFAULT_FOLDER, Profiles.isSupported()
+                        ? "duck.ai and the app's own pages" : "All accounts (this WebView has no containers)");
+                for (Account a : accounts.all()) {
+                    String profile = a.profileName();
+                    if (profile != null) {
+                        ProviderSpec p = Providers.byId(a.providerId);
+                        labels.put(profile, a.name.equals(p.displayName) ? a.name : a.name + " (" + p.displayName + ")");
+                    }
+                }
+                return labels;
+            }
+
+            @Override
+            public void deleteSiteData(java.util.function.IntConsumer done) {
+                Account shown = tabManager.current();
+                SiteDataCleaner.run(MainActivity.this, new SiteDataCleaner.Host() {
+                    @Override
+                    public java.util.List<Account> accounts() {
+                        return accounts.all();
+                    }
+
+                    @Override
+                    public void closeTabs(java.util.List<Account> cleaned) {
+                        // The other screen closes its tabs of these accounts when it comes back (account/SignOuts),
+                        // as after a sign-out: its pages would otherwise keep the old site data in memory.
+                        SharedPreferences prefs = getSharedPreferences("duck_assist_prefs", MODE_PRIVATE);
+                        String signOuts = prefs.getString(SignOuts.PREF, null);
+                        long now = System.currentTimeMillis();
+                        for (Account a : cleaned) {
+                            signOuts = SignOuts.record(signOuts, a.id, now);
+                            tabManager.closeAccount(a.id);
+                        }
+                        prefs.edit().putString(SignOuts.PREF, signOuts).apply();
+                        // This screen closed them itself: don't close them again for the note above.
+                        signOutsSeenAt = Math.max(signOutsSeenAt, now);
+                    }
+
+                    @Override
+                    public void cleaned(int count) {
+                        if (isFinishing() || isDestroyed()) {
+                            done.accept(count);
+                            return;
+                        }
+                        // Closing the tab on screen showed duck.ai; go back to the account that was there (it
+                        // loads fresh, under Settings).
+                        Account back = accounts.find(shown.id);
+                        if (back != null && !back.id.equals(tabManager.current().id)) {
+                            tabManager.show(back);
+                        }
+                        done.accept(count);
+                    }
+                });
             }
         };
     }

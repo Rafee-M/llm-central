@@ -24,14 +24,15 @@ import org.llmcentral.app.web.DialogWebViewClient;
 import java.util.List;
 
 /**
- * The first-start intro (owner, 2026-11-06): page 1 welcomes the user, page 2 lets them choose and order the providers.
- * Shown once, on a new install only (account/FirstStart decides; MainActivity opens it).
+ * The first-start intro (owner, 2026-11-06; reworked 2026-12-11): page 1 welcomes the user, page 2 lets them choose
+ * and order the providers (duck.ai too), page 3 asks for the main AI (assistant gesture + Share) and whether the app
+ * opens where they left off. Shown once, on a new install only (account/FirstStart decides; MainActivity opens it).
  *
  * <p>Built like {@link AboutWindow}: a full-screen {@link Dialog} holding a {@link WebView} with a local page,
  * {@code assets/intro.html} (texts, layout and animation live there). The page shares the provider logos and the
  * drag-to-reorder code with Settings ({@code assets/lib/}). It only runs while it is open; its animations run once.</p>
  *
- * <p><b>Back:</b> on page 2 it returns to page 1 (the page's {@code handleBack()}); on page 1 it leaves the app
+ * <p><b>Back:</b> on pages 2 and 3 it returns one page (the page's {@code handleBack()}); on page 1 it leaves the app
  * without finishing the intro, so it shows again next time ({@link Host#leave}).</p>
  */
 public final class IntroWindow {
@@ -40,7 +41,7 @@ public final class IntroWindow {
 
     /** What the intro tells the app (called on the main thread). */
     public interface Host {
-        /** "Get started": {@code {"enabled":[ids],"order":[ids]}} (checked by account/FirstStart). */
+        /** "Get started": {@code {"enabled":[ids],"order":[ids],"main":id,"startOnMain":bool}} (account/FirstStart). */
         void finished(String choiceJson);
 
         /** Back on the first page: leave the app; the intro shows again next time. */
@@ -68,6 +69,10 @@ public final class IntroWindow {
         WebView webView = new WebView(activity);
         webView.setWebViewClient(new DialogWebViewClient(dialog::dismiss));
         webView.setWebChromeClient(new WebChromeClient());
+        // The page scrolls only inside its own middle part (no scrollbar drawn there); the WebView itself never has to
+        // scroll, so its own (native) scrollbars are switched off: the owner's phone showed one (2026-12-11).
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setAllowFileAccess(false);

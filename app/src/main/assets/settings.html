@@ -78,6 +78,9 @@
 
         /* ---------- List groups (Android 16 style: rounded group, small gaps) ---------- */
         .group { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+        /* The hidden attribute must win over the display rules below (.row is flex): without this, row.hidden = true
+           did nothing (found 2026-12-02 by the "Storage used" page check). */
+        [hidden] { display: none !important; }
         .row {
             position: relative; overflow: hidden;
             display: flex; align-items: center; gap: 16px;
@@ -219,6 +222,10 @@
         .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
         .dialog ul { margin: 0 0 8px; padding-inline-start: 20px; font-size: 14px; color: var(--md-on-surface-variant); }
         .dialog li { margin-bottom: 8px; overflow-wrap: anywhere; }
+        /* "Storage used": one line per part, its size at the end (storage/StorageReport). */
+        .dialog ul.sizes { list-style: none; padding: 0; }
+        .dialog ul.sizes li { display: flex; gap: 12px; justify-content: space-between; }
+        .dialog ul.sizes li span:last-child { flex: none; color: var(--md-on-surface); font-variant-numeric: tabular-nums; }
         .sheet {
             width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto;
             background: var(--md-surface-container-low); border-radius: 28px 28px 0 0;
@@ -457,11 +464,23 @@
                     <div class="text"><div class="title">Saved chats</div>
                         <div class="sub">duck.ai chats saved on this phone, readable offline (duck.ai only)</div></div>
                 </button>
+                <!-- Where the app's space goes: cache, each account's site data, WebView, app data (storage/StorageReport). -->
+                <button type="button" class="row clickable" id="storageRow" onclick="openStorageDetails()">
+                    <svg viewBox="0 0 24 24"><path d="M2 20h20v-4H2v4zm2-3h2v2H4v-2zM2 4v4h20V4H2zm4 3H4V5h2v2zm-4 7h20v-4H2v4zm2-3h2v2H4v-2z"/></svg>
+                    <div class="text"><div class="title">Storage used</div>
+                        <div class="sub" id="storageTotal">What the app keeps on this phone</div></div>
+                </button>
                 <!-- Website files and temporary files; logins stay (storage/StorageBridge, round 6). -->
                 <button type="button" class="row clickable" id="clearCacheRow" onclick="confirmClearCache()">
                     <svg viewBox="0 0 24 24"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg>
                     <div class="text"><div class="title">Clear cache</div>
                         <div class="sub" id="cacheSize">Website files and temporary files</div></div>
+                </button>
+                <!-- Each account's site data except its login cookies; never duck.ai (storage/SiteDataCleaner, 2026-12-02). -->
+                <button type="button" class="row clickable" id="siteDataRow" onclick="confirmDeleteSiteData()">
+                    <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zm2.46-7.12 1.41-1.41L12 12.59l2.12-2.12 1.41 1.41L13.41 14l2.12 2.12-1.41 1.41L12 15.41l-2.12 2.12-1.41-1.41L10.59 14l-2.13-2.12zM15.5 4l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                    <div class="text"><div class="title">Delete site data, keep logins</div>
+                        <div class="sub">What the chat sites stored on this phone, for every account but duck.ai</div></div>
                 </button>
                 <button type="button" class="row clickable" onclick="openScriptsManager()">
                     <svg viewBox="0 0 24 24"><path d="M9.4 16.6 4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0 4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
@@ -1278,6 +1297,73 @@
                 snack('Cache cleared. Now ' + formatBytes(bytes) + '.');
             }
         };
+        // ------------------------------------------------------------ Storage used (AndroidStorage.measureStorage)
+        let storageReport = null;
+        let storageDialogWanted = false;
+        // Called by the app (StorageBridge) with storage/StorageReport's JSON, as text.
+        window.onStorageReport = function (text) {
+            const report = parse(text);
+            if (typeof report.total !== 'number') { // couldn't be measured: say so instead of "Measuring…" forever
+                if (!storageReport) document.getElementById('storageTotal').textContent = 'Couldn’t measure. Tap to try again';
+                storageDialogWanted = false;
+                return;
+            }
+            storageReport = report;
+            document.getElementById('storageTotal').textContent = formatBytes(storageReport.total) + ' in all · tap for details';
+            if (storageDialogWanted) { storageDialogWanted = false; showStorageDetails(); }
+        };
+        function openStorageDetails() {
+            if (!STORE || !STORE.measureStorage) return;
+            if (storageReport) showStorageDetails();
+            else { storageDialogWanted = true; document.getElementById('storageTotal').textContent = 'Measuring…'; }
+            STORE.measureStorage(); // fresh numbers (also for the row) even if the old ones are shown now
+        }
+        function showStorageDetails() {
+            const r = storageReport;
+            const line = (label, bytes) => el('li', {}, el('span', {}, label), el('span', {}, formatBytes(bytes)));
+            const lines = [line('Cache (Clear cache empties it)', r.cache)];
+            for (const site of (r.sites || [])) lines.push(line('Site data · ' + site.label, site.bytes));
+            if (r.webview > 0) lines.push(line('WebView’s own files', r.webview));
+            if (r.app > 0) lines.push(line('Settings and saved chats', r.app));
+            if (r.other > 0) lines.push(line('Other (Android’s compiled code)', r.other));
+            dialog('Storage used',
+                el('div', {},
+                    el('p', {}, 'Everything LLM Central keeps on this phone: ' + formatBytes(r.total) + '. Files you '
+                        + 'download are saved in the phone’s Downloads folder and are not counted.'),
+                    el('ul', { class: 'sizes' }, ...lines),
+                    el('p', {}, 'Site data = each account’s logins (cookies) plus what the website saved itself '
+                        + '(its storage and offline files). Android’s “Clear cache” never touches it; '
+                        + '“Delete site data, keep logins” empties it for every account but duck.ai.')),
+                [{ label: 'Close', onclick: closeOverlay }]);
+        }
+        // ------------------------------------------------------------ Delete site data (AndroidStorage.deleteSiteData)
+        let deletingSiteData = false;
+        window.onSiteDataDeleted = function (accounts) {
+            deletingSiteData = false;
+            snack(accounts > 0 ? 'Site data deleted for ' + accounts + (accounts === 1 ? ' account.' : ' accounts.')
+                : 'No account has site data yet.');
+        };
+        function confirmDeleteSiteData() {
+            if (!STORE || !STORE.deleteSiteData || deletingSiteData) return;
+            dialog('Delete site data?',
+                el('div', {},
+                    el('p', {}, 'For every account except duck.ai, this deletes what the chat sites stored on this phone '
+                        + '(their storage, offline files and cache) and keeps the login cookies, so you normally stay '
+                        + 'signed in.'),
+                    el('ul', {},
+                        el('li', {}, 'Chats a site keeps only on this phone are lost (for example Venice’s).'),
+                        el('li', {}, 'A site that keeps its sign-in outside cookies asks you to sign in again.'),
+                        el('li', {}, 'Site settings such as theme or language may go back to their defaults.'),
+                        el('li', {}, 'duck.ai is not touched: its chats are kept there.')),
+                    el('p', {}, 'Open chats reload. This can’t be undone.')),
+                [{ label: 'Cancel', onclick: closeOverlay },
+                 { label: 'Delete', danger: true, onclick: () => {
+                     closeOverlay();
+                     deletingSiteData = true;
+                     snack('Deleting site data…');
+                     STORE.deleteSiteData();
+                 } }]);
+        }
         function confirmClearCache() {
             if (!STORE) return;
             dialog('Clear the cache?',
@@ -1488,6 +1574,9 @@
             loadSettings();
             loadAccounts();
             if (STORE) STORE.measureCache(); else document.getElementById('clearCacheRow').hidden = true;
+            if (STORE && STORE.measureStorage) STORE.measureStorage(); else document.getElementById('storageRow').hidden = true;
+            // Needs a WebView with containers and cookie details (storage/SiteDataCleaner.isSupported).
+            document.getElementById('siteDataRow').hidden = !(STORE && STORE.canDeleteSiteData && STORE.canDeleteSiteData());
             loadAppearance();
             syncMutualExclusivity();
 

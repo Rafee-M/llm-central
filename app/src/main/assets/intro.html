@@ -6,12 +6,18 @@
     <title>Welcome to LLM Central</title>
     <!--
         First-start intro (owner, 2026-11-06), shown once on a new install by ui/IntroWindow (account/FirstStart decides).
-        Page 1: welcome. Page 2: choose providers (a switched-off provider gets no first account) and drag their order
-        (the order of Settings → Manage accounts only; provider/ProviderOrder).
+        Page 1: welcome. Page 2: choose providers (a switched-off provider gets no first account; duck.ai switched off
+        is hidden, account/FirstStart) and drag their order (the account menu's order). Page 3 (2026-12-11): the main AI
+        (assistant gesture + Share / "Ask AI") and "Open where I left off" (on = start where the user left off).
+        Layout (2026-12-11): every page is a full-height column; only its middle part scrolls, the button row is the
+        column's last item. (The old 100vh + sticky layout scrolled the whole page on short screens and left the row
+        floating above the bottom on tall ones: owner's phone, tools/page-checks/intro-layout.mjs.)
         Bridges: AndroidIntro.info() → {"name","icon","providers":[{"id","name","badge","color","single"}]},
-                 AndroidIntro.finish('{"enabled":[ids],"order":[ids]}'); AndroidTheme.css() (Material You colours).
+                 AndroidIntro.finish('{"enabled":[ids],"order":[ids],"main":id,"startOnMain":bool}');
+                 AndroidTheme.css() (Material You colours).
         Shared with Settings: lib/provider_logos.js (badges), lib/reorder.js (drag). Title font: Google Sans Medium
-        (OFL-1.1), cut down to the letters of the two titles and embedded below (2.7 KB; THIRD_PARTY_NOTICES.md).
+        (OFL-1.1), cut down to the letters of the titles and embedded below (2.8 KB; THIRD_PARTY_NOTICES.md;
+        made by tools/intro-font/subset.py, which also checks that no title letter is missing).
         Battery: the reveal animations run once (about a second) and stop; nothing repeats; the phone's "Remove
         animations" setting (prefers-reduced-motion) turns them off.
     -->
@@ -38,25 +44,27 @@
         }
         @font-face {
             font-family: "IntroDisplay";
-            /* Embedded (2.7 KB) instead of a separate file: WebView may refuse a font fetched from file:// by a
+            /* Embedded (2.8 KB; tools/intro-font/subset.py) instead of a separate file: WebView may refuse a font fetched from file:// by a
                file:// page (fonts are loaded in CORS mode), while data: fonts always load. If it ever fails, the
                title simply uses the next font in the list. */
-            src: url("data:font/woff2;base64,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") format("woff2");
+            src: url("data:font/woff2;base64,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") format("woff2");
             font-weight: 500;
             font-display: swap;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-        html, body { background: var(--md-surface); }
+        html, body { background: var(--md-surface); height: 100%; overflow: hidden; }
         body {
             font-family: "Google Sans Text", "Google Sans", Roboto, system-ui, sans-serif;
-            color: var(--md-on-surface); font-size: 16px; line-height: 1.4; min-height: 100vh;
-            padding: max(24px, env(safe-area-inset-top)) 0 0;
+            color: var(--md-on-surface); font-size: 16px; line-height: 1.4;
         }
         button, input { font: inherit; color: inherit; }
         svg { width: 24px; height: 24px; fill: currentColor; flex-shrink: 0; }
         :focus-visible { outline: 2px solid var(--md-primary); outline-offset: 2px; }
-        .page { min-height: calc(100vh - max(24px, env(safe-area-inset-top))); display: flex; flex-direction: column; }
+        .page { height: 100%; display: flex; flex-direction: column; padding-top: max(24px, env(safe-area-inset-top)); }
+        /* The middle of a page: takes the room the button row leaves and scrolls by itself (no scrollbar drawn). */
+        .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+        .scroll::-webkit-scrollbar { display: none; }
         .page[hidden] { display: none; }
         .page.entering { animation: enter .35s cubic-bezier(.2, 0, 0, 1) both; }
         .page.entering.back { animation-name: enter-back; }
@@ -64,7 +72,7 @@
         @keyframes enter-back { from { opacity: 0; transform: translateX(-32px); } }
 
         /* ---------- Page 1: welcome ---------- */
-        .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 32px; }
+        .hero { display: flex; flex-direction: column; justify-content: safe center; padding: 0 32px; }
         .app-icon { width: 72px; height: 72px; border-radius: 22px; margin-bottom: 32px; animation: pop .6s cubic-bezier(.2, 0, 0, 1) both; }
         .app-icon[src=""] { visibility: hidden; }
         .display {
@@ -89,7 +97,7 @@
         @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
 
         .bottom {
-            position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
             padding: 16px 24px max(24px, env(safe-area-inset-bottom)); background: var(--md-surface);
         }
         .dots { display: flex; gap: 8px; }
@@ -127,6 +135,16 @@
         .prow:first-child { border-radius: 20px 20px 4px 4px; }
         .prow:last-child { border-radius: 4px 4px 20px 20px; }
         .prow:not(:first-child):not(:last-child) { border-radius: 4px; }
+        .prow:only-child { border-radius: 20px; }
+        .list + .list { margin-top: 16px; }
+        .note { font-size: 13px; color: var(--md-on-surface-variant); margin: 12px 24px 16px; }
+        /* Radio list (page 3), written like Settings' account picker: radio, logo, name. */
+        .radio-row { width: 100%; border: 0; text-align: start; color: inherit; cursor: pointer; padding-right: 16px; }
+        .radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--md-on-surface-variant);
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .radio-row[aria-checked="true"] .radio { border-color: var(--md-primary); }
+        .radio-row[aria-checked="true"] .radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--md-primary); }
+        .prow.static { padding-right: 16px; }
         .prow .text { flex: 1; min-width: 0; }
         .prow .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .prow .sub { font-size: 13px; color: var(--md-on-surface-variant); }
@@ -170,13 +188,13 @@
 </head>
 <body>
     <section class="page" id="welcome" aria-labelledby="welcomeTitle">
-        <div class="hero">
+        <div class="hero scroll">
             <img class="app-icon" id="appIcon" src="" alt="">
             <h1 class="display" id="welcomeTitle"><span class="w">Welcome</span> <span class="w">to</span><br><span class="w brand">LLM</span> <span class="w brand">Central</span></h1>
             <p class="lead">You can use multiple providers with as many accounts as you desire</p>
         </div>
         <div class="bottom">
-            <div class="dots" aria-hidden="true"><span class="on"></span><span></span></div>
+            <div class="dots" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
             <button type="button" class="fab" id="next" aria-label="Next: choose your providers">
                 <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
             </button>
@@ -184,15 +202,46 @@
     </section>
 
     <section class="page" id="choose" aria-labelledby="chooseTitle" hidden>
-        <div class="head">
-            <h1 class="display" id="chooseTitle" tabindex="-1">Select the providers you want</h1>
-            <p class="lead">Each one you keep gets an account now. You can add more any time in Settings → Accounts. Drag a provider by its handle to change its place there.</p>
+        <div class="scroll">
+            <div class="head">
+                <h1 class="display" id="chooseTitle" tabindex="-1">Choose your providers</h1>
+                <p class="lead">Switch off the ones you don't use. Drag to set their order in the account menu.</p>
+            </div>
+            <div class="list" id="list" role="list" aria-label="Providers"></div>
+            <p class="note" id="lastOn" hidden>At least one provider stays on.</p>
+            <div class="visually-hidden" id="status" aria-live="polite"></div>
         </div>
-        <div class="list" id="list" role="list" aria-label="Providers"></div>
-        <div class="visually-hidden" id="status" aria-live="polite"></div>
         <div class="bottom">
             <button type="button" class="text-btn" id="back">Back</button>
-            <div class="dots" aria-hidden="true"><span></span><span class="on"></span></div>
+            <div class="dots" aria-hidden="true"><span></span><span class="on"></span><span></span></div>
+            <button type="button" class="filled-btn" id="toMain">Next</button>
+        </div>
+    </section>
+
+    <section class="page" id="main" aria-labelledby="mainTitle" hidden>
+        <div class="scroll">
+            <div class="head">
+                <h1 class="display" id="mainTitle" tabindex="-1">Your main AI</h1>
+                <p class="lead">It opens with the assistant gesture and when you share or "Ask AI". Change it any time in Settings.</p>
+            </div>
+            <div class="list" id="mainList" role="radiogroup" aria-labelledby="mainTitle"></div>
+            <div class="list">
+                <div class="prow static" id="resumeRow">
+                    <div class="text">
+                        <div class="title" id="resumeTitle">Open where I left off</div>
+                        <div class="sub">Off: the app always opens your main AI</div>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" role="switch" id="resume" checked aria-labelledby="resumeTitle">
+                        <span class="track"><span class="thumb"></span></span>
+                    </label>
+                </div>
+            </div>
+            <p class="note">For the assistant gesture, also choose LLM Central as the phone's digital assistant app in Android's settings.</p>
+        </div>
+        <div class="bottom">
+            <button type="button" class="text-btn" id="back2">Back</button>
+            <div class="dots" aria-hidden="true"><span></span><span></span><span class="on"></span></div>
             <button type="button" class="filled-btn" id="start">Get started</button>
         </div>
     </section>
@@ -230,26 +279,63 @@
         // ---------- Page 2: one row per provider (names come from the app; inserted as text, never HTML)
         const list = document.getElementById('list');
         for (const p of info.providers) list.append(providerRow(p));
+        lockLastOn(); // also right from the start (an app offering one provider: its switch is locked at once)
         function providerRow(p) {
             const isDuck = p.id === 'duck';
             const badge = el('span', { class: 'badge', 'aria-hidden': 'true' });
             ProviderLogos.fill(badge, p);
             const label = 'l_' + p.id;
-            const sub = isDuck ? 'Always on' : p.single ? 'One account' : null;
+            const sub = isDuck ? 'No sign-in needed' : p.single ? 'One account' : null;
             const handle = el('button', { type: 'button', class: 'icon-btn drag-handle',
                 'aria-label': 'Move ' + p.name + ': drag, or use the arrow keys' }, svgIcon(DRAG));
             const row = el('div', { class: 'prow', role: 'listitem', 'data-id': p.id },
                 badge,
                 el('div', { class: 'text' }, el('div', { class: 'title', id: label }, p.name), sub ? el('div', { class: 'sub' }, sub) : null),
                 el('label', { class: 'switch' },
-                    // duck.ai can't be switched off: it is the default for the assistant, sharing and the start screen.
-                    el('input', { type: 'checkbox', role: 'switch', checked: true, disabled: isDuck, 'aria-labelledby': label }),
+                    // Every provider can be switched off (duck.ai is then hidden, not removed: account/FirstStart).
+                    el('input', { type: 'checkbox', role: 'switch', checked: true, 'aria-labelledby': label,
+                        onchange: lockLastOn }),
                     el('span', { class: 'track' }, el('span', { class: 'thumb' }))),
                 handle);
             handle.addEventListener('pointerdown', (e) => Reorder.start(e, row, moved));
             handle.addEventListener('keydown', (e) => Reorder.key(e, row, moved));
             return row;
         }
+        // At least one provider must stay (the app needs one account in its menu): the last switch that is on is locked
+        // until another one is switched on, and a short note says why.
+        function lockLastOn() {
+            const inputs = [...list.querySelectorAll('input')];
+            const on = inputs.filter(i => i.checked);
+            for (const i of inputs) {
+                i.disabled = on.length === 1 && i.checked;
+                if (i.disabled) i.setAttribute('aria-describedby', 'lastOn'); // TalkBack reads why it is locked
+                else i.removeAttribute('aria-describedby');
+            }
+            document.getElementById('lastOn').hidden = on.length !== 1;
+        }
+
+        // ---------- Page 3: the main AI, among the providers kept on page 2, in their order. Rebuilt on every visit, so
+        // it always matches page 2; the choice survives when that provider is still kept.
+        const mainList = document.getElementById('mainList');
+        let mainId = null;
+        function buildMain() {
+            const kept = [...list.children].filter(r => r.querySelector('input').checked).map(r => r.dataset.id);
+            if (!kept.includes(mainId)) mainId = kept.includes('duck') ? 'duck' : kept[0];
+            mainList.replaceChildren(...kept.map(id => {
+                const p = info.providers.find(x => x.id === id);
+                const badge = el('span', { class: 'badge', 'aria-hidden': 'true' });
+                ProviderLogos.fill(badge, p);
+                return el('button', { type: 'button', class: 'prow radio-row', role: 'radio', 'data-id': id,
+                        'aria-checked': String(id === mainId), onclick: () => pickMain(id) },
+                    el('span', { class: 'radio' }), badge,
+                    el('div', { class: 'text' }, el('div', { class: 'title' }, p.name)));
+            }));
+        }
+        function pickMain(id) {
+            mainId = id;
+            for (const r of mainList.children) r.setAttribute('aria-checked', String(r.dataset.id === id));
+        }
+
         // A drop (or ↑/↓): put the rows in the new order (they keep their switches), announce the place.
         function moved(ids, movedId) {
             const rows = new Map([...list.children].map(r => [r.dataset.id, r]));
@@ -262,9 +348,11 @@
 
         // ---------- Paging
         let page = 0;
+        const pages = ['welcome', 'choose', 'main'].map(id => document.getElementById(id));
+        const titles = [document.getElementById('next'), document.getElementById('chooseTitle'), document.getElementById('mainTitle')];
         function show(index) {
-            const pages = [document.getElementById('welcome'), document.getElementById('choose')];
             if (Reorder.active()) Reorder.cancel();
+            if (index === 2) buildMain();
             const back = index < page;
             page = index;
             pages.forEach((p, i) => { p.hidden = i !== index; p.classList.remove('entering', 'back'); });
@@ -272,26 +360,30 @@
             void now.offsetWidth; // restart the entrance animation
             now.classList.add('entering');
             if (back) now.classList.add('back');
-            window.scrollTo(0, 0);
-            (index === 1 ? document.getElementById('chooseTitle') : document.getElementById('next')).focus({ preventScroll: true });
+            now.querySelector('.scroll').scrollTop = 0;
+            titles[index].focus({ preventScroll: true });
         }
         document.getElementById('next').addEventListener('click', () => show(1));
         document.getElementById('back').addEventListener('click', () => show(0));
+        document.getElementById('toMain').addEventListener('click', () => show(2));
+        document.getElementById('back2').addEventListener('click', () => show(1));
         document.getElementById('start').addEventListener('click', (e) => {
             if (e.currentTarget.disabled) return;
             e.currentTarget.disabled = true; // one answer only (a quick second tap must not send it again)
             const rows = [...list.children];
             const choice = {
                 enabled: rows.filter(r => r.querySelector('input').checked).map(r => r.dataset.id),
-                order: rows.map(r => r.dataset.id)
+                order: rows.map(r => r.dataset.id),
+                main: mainId,
+                startOnMain: !document.getElementById('resume').checked
             };
             if (INTRO) INTRO.finish(JSON.stringify(choice));
             else window.__finished = choice; // page checks without the app
         });
-        // Called by the app when Back is pressed: page 2 → page 1 (true); on page 1 the app leaves (false).
+        // Called by the app when Back is pressed: page 3 → 2 → 1 (true); on page 1 the app leaves (false).
         window.handleBack = function () {
             if (Reorder.active()) { Reorder.cancel(); return true; }
-            if (page === 1) { show(0); return true; }
+            if (page > 0) { show(page - 1); return true; }
             return false;
         };
     </script>

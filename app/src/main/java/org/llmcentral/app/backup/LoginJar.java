@@ -97,6 +97,29 @@ public final class LoginJar {
         }
     }
 
+    /**
+     * Puts login cookie lines into an account's container <b>without</b> emptying it first (storage/SiteDataCleaner
+     * empties it itself, then calls this). Lines that aren't cookies of the account's provider are skipped, as in
+     * {@link #restore}. Main thread.
+     */
+    public static void putBack(Account account, List<String> lines) {
+        ProviderSpec provider = Providers.find(account.providerId);
+        CookieManager jar = jar(account);
+        if (provider == null || jar == null) {
+            return;
+        }
+        List<String[]> cookies = new ArrayList<>();
+        for (String line : lines) {
+            String[] cookie = LoginCookies.forImport(line, provider);
+            if (cookie != null) {
+                cookies.add(cookie);
+            }
+        }
+        if (!cookies.isEmpty()) {
+            set(jar, cookies);
+        }
+    }
+
     private static void set(CookieManager jar, List<String[]> cookies) {
         for (String[] cookie : cookies) {
             jar.setCookie(cookie[0], cookie[1]);
