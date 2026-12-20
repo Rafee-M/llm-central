@@ -1,0 +1,8 @@
+LLM Central 2.1: a better start, a tidier phone
+
+- New intro: pick your AIs (duck.ai can be switched off too) and drag them into your account menu order
+- Choose your main AI once: the assistant gesture and Share open it
+- Keep opening where you left off, or always start on your main AI
+- Storage used: see what each account keeps on your phone
+- Delete site data but keep your logins
+- Intro fixed on small and tall screens

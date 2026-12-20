@@ -60,7 +60,8 @@ trackers. No analytics, no ads, no Google Play Services, and the whole APK is ab
 - **Nine providers** in one app: duck.ai, ChatGPT, Claude, DeepSeek, Z.ai, Gemini, Venice, Lumo and Brave Search.
 - **Several accounts per provider** (one for duck.ai and Brave Search, which need no login), each in its own container with separate logins, cookies and site data.
 - **Instant switching**: recently used accounts stay loaded (you choose how many); unload any of them from the menu.
-- **Start with the ones you use**: a short intro on first start lets you pick providers and their order.
+- **Start with the ones you use**: a short intro on first start lets you pick providers (duck.ai too) and their order,
+  and your main AI for the assistant and sharing.
 
 ### Private by default
 - **Trackers blocked**: the chat sites' known analytics and telemetry requests are stopped on your phone. Sign-in,
@@ -79,6 +80,8 @@ trackers. No analytics, no ads, no Google Play Services, and the whole APK is ab
 - **Swipe the bar** to switch accounts, and **long-press a link** to open it in your browser, copy or share it, without trackers.
 - **Backup your setup**: export accounts, their order and every setting to a file, and import it on this or another
   phone (add to or replace your accounts). Optionally with your logins, in a file encrypted with a key the app makes.
+- **See where the space goes**: *Storage used* shows the cache and each account's site data; delete site data while
+  keeping your logins.
 
 ## Download
 
