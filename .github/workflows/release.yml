@@ -191,7 +191,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      # fetch-depth 0 = the whole history and every tag (actions/checkout's refspec "+refs/tags/*:refs/tags/*"),
+      # which the "Full Changelog" line below needs to find the previous release's tag. The default (1) has neither.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v7
         with:
@@ -203,14 +207,44 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           APK: ${{ needs.build.outputs.apk }}
         run: |
+          TAG="$GITHUB_REF_NAME"
           CODE=$(sed -n 's/^ *versionCode = \([0-9]*\)/\1/p' app/build.gradle)
+          # "Full Changelog" link, as GitHub writes it in generated notes: compare the previous release's tag with
+          # this one. The previous tag = the newest "v*" tag in the history BEFORE this tag's commit ("^" = its
+          # parent), so this tag itself is never picked. "--tags" counts plain and annotated (also signed) tags.
+          # The first release has no earlier tag: then there is no line.
+          PREV=""
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            echo "::warning::Shallow checkout (fetch-depth is not 0): release notes without the Full Changelog line"
+          else
+            PREV=$(git describe --tags --abbrev=0 --match 'v*' "refs/tags/$TAG^" 2>/dev/null || true)
+          fi
+          CHANGES=""
+          if [ -n "$PREV" ]; then
+            CHANGES="**Full Changelog**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$PREV...$TAG"
+            echo "Full Changelog: $PREV...$TAG" >> "$GITHUB_STEP_SUMMARY"
+          fi
           {
             cat "fastlane/metadata/android/en-US/changelogs/$CODE.txt"
             echo
             echo "SHA-256 of \`$APK\`: \`$(sha256sum "$APK" | cut -d' ' -f1)\`"
+            if [ -n "$CHANGES" ]; then
+              echo
+              echo "$CHANGES"
+            fi
           } > notes.md
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+            # A release made on GitHub's page keeps the notes written there; only the Full Changelog line is added,
+            # and only if the notes have none yet (GitHub's "Generate release notes" button writes one itself; a
+            # second run for the same tag finds the line and changes nothing).
+            if [ -n "$CHANGES" ]; then
+              BODY=$(gh release view "$TAG" --json body --jq .body)
+              if [[ "${BODY,,}" != *"full changelog"* ]]; then
+                if [ -n "$BODY" ]; then printf '%s\n\n%s\n' "$BODY" "$CHANGES"; else printf '%s\n' "$CHANGES"; fi > notes-edit.md
+                gh release edit "$TAG" --notes-file notes-edit.md
+              fi
+            fi
           else
-            gh release create "$GITHUB_REF_NAME" "$APK" --title "LLM Central $VERSION" --notes-file notes.md --verify-tag
+            gh release create "$TAG" "$APK" --title "LLM Central $VERSION" --notes-file notes.md --verify-tag
           fi
